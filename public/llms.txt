@@ -15,7 +15,7 @@ LettuceAI ships signed installers for every supported desktop platform plus a st
 - **Windows** — `.msi` installer and `.exe` portable build, with CPU, NVIDIA (CUDA), and Vulkan (AMD/Intel) variants.
 - **macOS** — Native bundles for Apple Silicon (Metal and CPU) and Intel (Metal and CPU).
 - **Linux** — `.AppImage` and `.deb`, with CPU, NVIDIA (CUDA), and Vulkan (AMD/Intel) variants.
-- **Android** — Standalone APK. Android 12 or higher.
+- **Android** — Standalone APK. Android 7 or higher.
 - **iOS** — Not currently supported.
 
 Source builds are also fully supported via Bun, Rust, and Tauri v2 for contributors and anyone who wants to compile from the repository directly.

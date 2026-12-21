@@ -65,7 +65,7 @@ export function InstallationDoc() {
         <p>
           The Android app is distributed as a standalone APK. Download the latest
           release from the{" "}
-          <Link to="/download" className="text-primary hover:underline">
+          <Link to="/download" className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
             downloads page
           </Link>{" "}
           or from GitHub Releases.

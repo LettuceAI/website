@@ -14,7 +14,7 @@ const config = {
     info: {
         icon: Info,
         class: "callout-info",
-        iconClass: "text-blue-400",
+        iconClass: "text-white/60",
     },
     warning: {
         icon: AlertTriangle,
@@ -32,17 +32,17 @@ export function Callout({ type = "info", title, children, className }: CalloutPr
     const { icon: Icon, class: typeClass, iconClass } = config[type];
 
     return (
-        <div className={cn("callout flex gap-4 pr-6", typeClass, className)}>
-            <div className="mt-1">
-                <Icon className={cn("w-5 h-5", iconClass)} />
+        <div className={cn("callout flex gap-4", typeClass, className)}>
+            <div className="mt-0.5 shrink-0">
+                <Icon className={cn("h-5 w-5", iconClass)} />
             </div>
             <div className="space-y-1 min-w-0">
                 {title && (
-                    <div className="text-sm font-bold text-white uppercase tracking-wider mb-1">
+                    <div className="mb-1 font-semibold text-white">
                         {title}
                     </div>
                 )}
-                <div className="text-[14px] text-muted-foreground leading-relaxed">
+                <div className="text-base leading-relaxed text-white/75 [&_p]:mb-2 [&_p:last-child]:mb-0">
                     {children}
                 </div>
             </div>

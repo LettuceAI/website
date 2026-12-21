@@ -1,159 +1,64 @@
-import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
-import { ChevronDown, ArrowRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
-import { homepageFAQs } from "@/config/faq";
+import { homepageFAQs, type FAQ } from "@/config/faq";
+import { cn } from "@/lib/utils";
+import { Band } from "./Band";
 
-function FAQItem({
-    question,
-    answer,
-    index,
-    isOpen,
-    onToggle,
-}: {
-    question: string;
-    answer: string;
-    index: number;
-    isOpen: boolean;
-    onToggle: () => void;
-}) {
+function Question({ faq, open, onToggle }: { faq: FAQ; open: boolean; onToggle: () => void }) {
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.35, delay: index * 0.04 }}
-        >
-            <button
-                onClick={onToggle}
-                className={`w-full py-4 px-5 flex items-center justify-between text-left rounded-lg transition-colors ${
-                    isOpen
-                        ? "bg-white/[0.04]"
-                        : "hover:bg-white/[0.02]"
-                }`}
-            >
-                <span
-                    className={`text-[14px] sm:text-[15px] font-medium transition-colors ${
-                        isOpen ? "text-white" : "text-white/70 group-hover:text-white"
-                    }`}
-                >
-                    {question}
-                </span>
-                <motion.div
-                    animate={{ rotate: isOpen ? 180 : 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="shrink-0 ml-4"
-                >
-                    <ChevronDown
-                        className={`w-4 h-4 transition-colors ${
-                            isOpen ? "text-primary" : "text-white/20"
-                        }`}
-                    />
-                </motion.div>
-            </button>
-
+        <div className="border-b border-white/10">
+            <h3>
+                <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-white sm:text-lg">
+                    {faq.question}
+                    <Plus className={cn("h-5 w-5 shrink-0 transition-transform duration-200", open ? "rotate-45 text-white" : "text-white/45")} />
+                </button>
+            </h3>
             <AnimatePresence initial={false}>
-                {isOpen && (
+                {open && (
                     <motion.div
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{
-                            duration: 0.3,
-                            ease: [0.25, 0.1, 0.25, 1],
-                        }}
+                        transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
                         className="overflow-hidden"
                     >
-                        <p className="px-5 pb-4 text-[13px] sm:text-sm text-white/40 leading-relaxed">
-                            {answer}
-                        </p>
+                        <p className="max-w-xl pb-6 text-base leading-relaxed text-white/65">{faq.answer}</p>
                     </motion.div>
                 )}
             </AnimatePresence>
-        </motion.div>
+        </div>
+    );
+}
+
+/** Two independent columns, each with its first answer open, so opening one never moves the other. */
+function Column({ faqs }: { faqs: FAQ[] }) {
+    const [open, setOpen] = useState<number | null>(0);
+    return (
+        <div className="border-t border-white/10">
+            {faqs.map((faq, index) => (
+                <Question key={faq.question} faq={faq} open={open === index} onToggle={() => setOpen(open === index ? null : index)} />
+            ))}
+        </div>
     );
 }
 
 export function FAQSection() {
-    const [openIndex, setOpenIndex] = useState<number | null>(null);
-
-    // Split FAQs into two columns
-    const mid = Math.ceil(homepageFAQs.length / 2);
-    const leftFaqs = homepageFAQs.slice(0, mid);
-    const rightFaqs = homepageFAQs.slice(mid);
-
+    const half = Math.ceil(homepageFAQs.length / 2);
     return (
-        <section className="relative py-16 sm:py-24 bg-[#050505]">
-            <div className="max-w-[1280px] mx-auto px-6 sm:px-10">
-                {/* Header row */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.5 }}
-                    className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-12"
-                >
-                    <div>
-                        <span className="text-primary text-[11px] font-semibold uppercase tracking-[0.2em] mb-3 block">
-                            FAQ
-                        </span>
-                        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-                            Common questions
-                        </h2>
-                    </div>
-                    <Link
-                        to="/faq"
-                        className="inline-flex items-center gap-2 text-[13px] font-medium text-primary/70 hover:text-primary transition-colors group shrink-0"
-                    >
-                        View all FAQs
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                </motion.div>
-
-                {/* Two-column FAQ grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-0">
-                    {/* Left column */}
-                    <div className="divide-y divide-white/[0.05]">
-                        {leftFaqs.map((faq, index) => (
-                            <FAQItem
-                                key={index}
-                                question={faq.question}
-                                answer={faq.answer}
-                                index={index}
-                                isOpen={openIndex === index}
-                                onToggle={() =>
-                                    setOpenIndex(
-                                        openIndex === index ? null : index
-                                    )
-                                }
-                            />
-                        ))}
-                    </div>
-
-                    {/* Right column */}
-                    <div className="divide-y divide-white/[0.05]">
-                        {rightFaqs.map((faq, index) => {
-                            const globalIndex = mid + index;
-                            return (
-                                <FAQItem
-                                    key={globalIndex}
-                                    question={faq.question}
-                                    answer={faq.answer}
-                                    index={index}
-                                    isOpen={openIndex === globalIndex}
-                                    onToggle={() =>
-                                        setOpenIndex(
-                                            openIndex === globalIndex
-                                                ? null
-                                                : globalIndex
-                                        )
-                                    }
-                                />
-                            );
-                        })}
-                    </div>
-                </div>
+        <Band>
+            <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+                <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Common questions</h2>
+                <Link to="/faq" className="group inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:text-primary/80">
+                    View all questions
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
             </div>
-        </section>
+            <div className="mt-8 grid items-start gap-x-16 lg:grid-cols-2 max-lg:[&>*+*]:border-t-0">
+                <Column faqs={homepageFAQs.slice(0, half)} />
+                <Column faqs={homepageFAQs.slice(half)} />
+            </div>
+        </Band>
     );
 }

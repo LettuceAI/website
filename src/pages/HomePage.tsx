@@ -1,22 +1,11 @@
 import { SEO } from "@/components/common/SEO";
-import {
-    organizationSchema,
-    softwareSchema,
-    websiteSchema,
-} from "@/config/schemas";
+import { organizationSchema, softwareSchema, websiteSchema } from "@/config/schemas";
 import {
     HeroSection,
-    TrustSection,
-    MemoryShowcase,
+    WhySection,
     FeaturesSection,
-    CapabilitiesSection,
-    PullQuote,
-    ProvidersSection,
-    ColorBreak,
-    TestimonialsSection,
-    DocsSection,
-    FAQSection,
-    CTASection,
+    CommunitySection,
+    GetStartedSection,
 } from "@/components/landing";
 
 export function HomePage() {
@@ -24,23 +13,14 @@ export function HomePage() {
         <>
             <SEO
                 path="/"
+                description="Free, open source AI roleplay app for Android and desktop. Characters with long-term memory, group chats and companions. Use your own API key or local models."
                 jsonLd={[organizationSchema, softwareSchema, websiteSchema]}
             />
             <HeroSection />
-            <TrustSection />
-            <MemoryShowcase />
-            <div className="max-w-6xl mx-auto px-6 sm:px-10">
-                <div className="h-px bg-white/[0.06]" />
-            </div>
             <FeaturesSection />
-            <CapabilitiesSection />
-            <PullQuote />
-            <ProvidersSection />
-            <ColorBreak />
-            <TestimonialsSection />
-            <DocsSection />
-            <FAQSection />
-            <CTASection />
+            <WhySection />
+            <CommunitySection />
+            <GetStartedSection />
         </>
     );
 }

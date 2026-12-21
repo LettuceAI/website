@@ -1,310 +1,113 @@
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
 import { SEO } from "@/components/common/SEO";
 import { buildBreadcrumbSchema } from "@/config/schemas";
+import { docsNav } from "@/config/docs-nav";
+import { cn } from "@/lib/utils";
+
+const ease = [0.25, 0.1, 0.25, 1] as const;
+
+const summaries: Record<string, string> = {
+    "/docs/installation": "Get the app onto your phone or computer.",
+    "/docs/quickstart": "Connect a provider, pick a model and send your first message.",
+    "/docs/ai-basics": "Characters, providers, tokens and context, explained from zero.",
+    "/docs/api-keys": "Where to get a key for each provider, and how to add it.",
+    "/docs/providers": "What a provider is and why you might use more than one.",
+    "/docs/models": "How models differ and what temperature, top-p and the rest do.",
+    "/docs/model-browser": "Find, download and run GGUF models on your own computer.",
+    "/docs/multi-gpu": "Split one local model across several graphics cards.",
+    "/docs/ollama": "Use the models on your Ollama server.",
+    "/docs/sprout": "Let the app see the hardware of the machine running Ollama.",
+    "/docs/host-api": "Serve your models to other apps and devices on your network.",
+    "/docs/images": "Portraits, scene pictures and the image providers that make them.",
+    "/docs/accessibility": "Sounds, haptics, voice input and screen readers.",
+    "/docs/characters": "Write a character, give it a scene, import cards.",
+    "/docs/chat-templates": "Reusable openings with several starting messages.",
+    "/docs/personas": "Who you are in the story.",
+    "/docs/group-chats": "Several characters in one scene.",
+    "/docs/chat-widgets": "A side panel with character info, trackers, notes and dice.",
+    "/docs/branching": "Try another direction from any message without losing the original.",
+    "/docs/discovery": "Browse and import characters other people shared.",
+    "/docs/system-prompts": "Build the instructions the model gets, piece by piece.",
+    "/docs/companion-mode": "A character whose mood and closeness change with you.",
+    "/docs/memory": "How the app keeps long chats consistent.",
+    "/docs/lorebooks": "World details that join the chat when they come up.",
+    "/docs/sync": "Move everything between your devices, encrypted.",
+    "/docs/help-me-reply": "Suggested replies when you are stuck.",
+    "/docs/tts": "Let characters speak out loud.",
+    "/docs/speech-recognition": "Talk instead of typing, transcribed on your device.",
+    "/docs/smart-creator": "Describe a character and let the app write it with you.",
+    "/docs/security": "Content filter, certificates and analytics settings.",
+    "/docs/usage": "Tokens and cost per request, with charts and export.",
+    "/docs/backup-restore": "Password-protected backups, and restoring them anywhere.",
+    "/faq": "Short answers to the questions people ask most.",
+};
+
+const startHere = ["/docs/installation", "/docs/quickstart", "/docs/ai-basics"];
 
 export function DocsIndex() {
-  return (
-    <>
-    <SEO
-      title="Documentation"
-      description="LettuceAI documentation. Guides for installation, AI providers, characters, memory, and all features."
-      path="/docs"
-      jsonLd={buildBreadcrumbSchema([
-        { name: "Home", path: "/" },
-        { name: "Docs", path: "/docs" },
-      ])}
-    />
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      <h1 className="text-4xl font-bold mb-4">Documentation</h1>
-      <p className="text-lg text-muted-foreground mb-8">
-        Welcome to the LettuceAI documentation. Learn how to get started,
-        configure providers, and make the most of your AI companion.
-      </p>
+    const items = docsNav.flatMap((section) => section.items);
+    const start = startHere.map((href) => items.find((item) => item.href === href)).filter((item) => item !== undefined);
+    const sections = docsNav
+        .map((section) => ({ ...section, items: section.items.filter((item) => item.href !== "/docs" && !startHere.includes(item.href)) }))
+        .filter((section) => section.items.length > 0);
 
-      {/* Quick Links */}
-      <div className="grid sm:grid-cols-2 gap-4 mb-12">
-        <Link
-          to="/docs/installation"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Installation
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Download and install LettuceAI on your device.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Get started <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
+    return (
+        <>
+            <SEO
+                title="Documentation"
+                description="LettuceAI documentation: installation, providers and models, characters, memory, group chats and every other feature."
+                path="/docs"
+                jsonLd={buildBreadcrumbSchema([
+                    { name: "Home", path: "/" },
+                    { name: "Docs", path: "/docs" },
+                ])}
+            />
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>
+                <h1 className="text-[2.4rem] font-bold leading-[1.05] tracking-tight text-white sm:text-5xl">Documentation</h1>
+                <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/70">
+                    How to install LettuceAI, connect a model, and use everything in the app. If you are new, start with these three.
+                </p>
 
-        <Link
-          to="/docs/quickstart"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Quick Start
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Set up your first provider and start chatting.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Learn more <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
+                <ul className="mt-10 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {start.map((item, index) => (
+                        <li key={item.href}>
+                            <Link
+                                to={item.href}
+                                className={cn(
+                                    "flex h-full flex-col rounded-lg p-6 transition-colors sm:min-h-48",
+                                    index === 0 ? "bg-[#b7c48f] text-[#1b1f10] hover:bg-[#c3cf9d]" : "bg-surface-card text-white hover:bg-surface-hover",
+                                )}
+                            >
+                                <span className="text-xl font-bold tracking-tight">{item.title}</span>
+                                <span className="mt-2 leading-snug opacity-75 sm:mt-auto sm:pt-6">{summaries[item.href]}</span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
 
-        <Link
-          to="/docs/ai-basics"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            AI Basics
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Learn what tokens, context length, models, and providers actually
-            mean.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Start here <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/api-keys"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            API Keys
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Learn how to add and manage your API keys.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Configure <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/memory"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Memory System
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Understand how adaptive long-term memory works.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Explore <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/images"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Image Generation
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Generate avatars, scene art, and design references with image
-            models.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Generate <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/tts"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Text-to-Speech
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Give characters a voice with ElevenLabs, Gemini TTS,
-            OpenAI-compatible TTS, or local Kokoro.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Listen <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/sync"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Sync
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Move chats, characters, and settings between devices over an
-            encrypted local connection.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Transfer <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/accessibility"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Accessibility & Customization
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Sound cues, haptics, theme colors, and desktop window styling.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Customize <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/companion-mode"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Companion Mode
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            A persistent persona, evolving emotional state, and lasting memories.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Bond <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/characters"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Characters
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Create, customize, and import characters and personas.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Create <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/group-chats"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Group Chats
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Chat with several characters at once in scenes and roleplay.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Gather <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-
-        <Link
-          to="/docs/model-browser"
-          className="p-5 rounded-xl bg-zinc-900/50 border border-border/30 hover:border-primary/30 transition-colors group"
-        >
-          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
-            Local Models
-          </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Download and run models on your own device, fully offline.
-          </p>
-          <span className="text-sm text-primary flex items-center gap-1">
-            Run local <ArrowRight className="w-4 h-4" />
-          </span>
-        </Link>
-      </div>
-
-      {/* Features Overview */}
-      <h2 className="text-2xl font-bold mb-4">Key Features</h2>
-      <ul className="space-y-3 text-muted-foreground">
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Bring your own key:</strong> connect
-            your own accounts across 20+ AI providers, or run models locally
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Privacy first:</strong> your chats,
-            characters, and keys are stored locally on your device
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Smart memory:</strong> long-term
-            memory that keeps quality high in long chats while cutting token cost
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Characters and personas:</strong>
-            {" "}build, import, and discover characters, personas, and lorebooks
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Companion mode:</strong> a persistent
-            persona with an evolving emotional state and lasting memories
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Branching and widgets:</strong> fork a
-            chat into alternate paths, and add interactive in-chat widgets
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Local inference:</strong> download and
-            run models on your own hardware, with GPU acceleration
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Image generation:</strong> create
-            avatars and scenes via local engines or cloud image providers
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Voice:</strong> give characters a
-            voice with text-to-speech, and dictate messages with on-device
-            speech recognition
-          </span>
-        </li>
-        <li className="flex items-start gap-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-          <span>
-            <strong className="text-white">Group chats:</strong> bring several
-            characters into one conversation
-          </span>
-        </li>
-      </ul>
-    </motion.div>
-    </>
-  );
+                {sections.map((section) => (
+                    <section key={section.title} className="mt-16">
+                        <h2 className="text-3xl font-bold tracking-tight text-white">{section.title}</h2>
+                        <ul className="mt-6 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+                            {section.items.map((item) => {
+                                return (
+                                    <li key={item.href} className="border-t border-white/10">
+                                        <Link to={item.href} className="group block py-4">
+                                            <span className="inline-flex items-center gap-0.5 text-[17px] font-semibold text-white">
+                                                {item.title}
+                                                <ChevronRight strokeWidth={2.75} className="mt-0.5 h-4 w-4 text-white/35 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                                            </span>
+                                            {summaries[item.href] && <span className="mt-0.5 block text-[15px] leading-snug text-white/60">{summaries[item.href]}</span>}
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                ))}
+            </motion.div>
+        </>
+    );
 }

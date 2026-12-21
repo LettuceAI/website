@@ -11,7 +11,7 @@ interface DocImageProps {
 export function DocImage({ src, alt, caption, className, containerClassName }: DocImageProps) {
     return (
         <figure className={cn("my-8 space-y-3", containerClassName)}>
-            <div className="relative group overflow-hidden rounded-2xl border border-border/10 bg-zinc-900/50 shadow-2xl">
+            <div className={cn("relative overflow-hidden rounded-2xl bg-surface-card", src.endsWith(".svg") && "p-4 sm:p-6")}>
                 <img
                     src={src}
                     alt={alt}
@@ -24,7 +24,7 @@ export function DocImage({ src, alt, caption, className, containerClassName }: D
             </div>
 
             {caption && (
-                <figcaption className="text-center text-xs text-muted-foreground italic px-4">
+                <figcaption className="px-1 text-[15px] leading-relaxed text-white/55">
                     {caption}
                 </figcaption>
             )}

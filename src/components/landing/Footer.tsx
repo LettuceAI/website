@@ -35,60 +35,40 @@ const footerLinks = [
 
 export function Footer() {
     return (
-        <footer className="bg-[#050505] border-t border-white/[0.06]">
-            <div className="max-w-[1440px] mx-auto px-6 sm:px-10 py-12 sm:py-14">
-                <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
-                    {/* Brand */}
-                    <div className="lg:col-span-2">
-                        <Link to="/" className="inline-flex items-center gap-2.5 mb-4">
-                            <img
-                                src={images.logo}
-                                alt="LettuceAI"
-                                className="w-6 h-6"
-                            />
-                            <span className="text-[15px] font-bold text-white tracking-tight">
-                                LettuceAI
-                            </span>
+        <footer className="bg-surface">
+            <div className="mx-auto max-w-[1280px] px-6 pb-12 pt-16 sm:px-10 sm:pt-24">
+                <div className="grid grid-cols-2 gap-x-8 gap-y-12 border-t border-white/10 pt-12 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+                    <div className="col-span-2 flex flex-col items-start lg:col-span-1">
+                        <Link to="/" className="inline-flex items-center gap-3">
+                            <img src={images.logo} alt="" className="h-8 w-auto" />
+                            <span className="text-xl font-bold tracking-tight text-white">LettuceAI</span>
                         </Link>
-                        <p className="text-[13px] text-white/30 leading-[1.7] max-w-xs mb-5">
-                            Open-source AI roleplay companion. No filters, no
-                            accounts, no restrictions. Your stories, your privacy.
-                        </p>
-                        <div className="flex items-center gap-2">
-                            <a
-                                href={links.github}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-2 text-white/25 hover:text-white/60 transition-colors rounded-lg hover:bg-white/[0.04]"
-                                aria-label="GitHub"
-                            >
-                                <FaGithub size={16} />
-                            </a>
-                            <a
-                                href={links.discord}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-2 text-white/25 hover:text-white/60 transition-colors rounded-lg hover:bg-white/[0.04]"
-                                aria-label="Discord"
-                            >
-                                <FaDiscord size={16} />
-                            </a>
+                        <p className="mt-4 max-w-xs text-base leading-relaxed text-white/60">A free, open source app for roleplay with AI characters.</p>
+                        <div className="-ml-2 mt-6 flex items-center gap-1">
+                            {[
+                                { name: "GitHub", href: links.github, icon: FaGithub },
+                                { name: "Discord", href: links.discord, icon: FaDiscord },
+                            ].map(({ name, href, icon: Icon }) => (
+                                <a
+                                    key={name}
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={name}
+                                    className="rounded-lg p-2 text-white/60 transition-colors hover:bg-surface-hover hover:text-white"
+                                >
+                                    <Icon className="h-5 w-5" />
+                                </a>
+                            ))}
                         </div>
                     </div>
-
-                    {/* Link columns */}
                     {footerLinks.map((section) => (
                         <div key={section.title}>
-                            <h3 className="text-[12px] font-semibold text-white/50 uppercase tracking-[0.1em] mb-4">
-                                {section.title}
-                            </h3>
-                            <ul className="space-y-2.5">
+                            <h3 className="text-[15px] font-semibold text-white">{section.title}</h3>
+                            <ul className="mt-4 space-y-3">
                                 {section.links.map((link) => (
                                     <li key={link.name}>
-                                        <Link
-                                            to={link.href}
-                                            className="text-[13px] text-white/30 hover:text-white/60 transition-colors"
-                                        >
+                                        <Link to={link.href} className="text-[15px] text-white/60 transition-colors hover:text-white">
                                             {link.name}
                                         </Link>
                                     </li>
@@ -97,17 +77,7 @@ export function Footer() {
                         </div>
                     ))}
                 </div>
-
-                {/* Bottom */}
-                <div className="mt-10 pt-6 border-t border-white/[0.04] flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <p className="text-[12px] text-white/20">
-                        &copy; {new Date().getFullYear()} LettuceAI. Open source
-                        under AGPL-3.0.
-                    </p>
-                    <p className="text-[12px] text-white/20">
-                        Built by the community.
-                    </p>
-                </div>
+                <p className="mt-14 text-sm text-white/50">&copy; {new Date().getFullYear()} LettuceAI. Open source under AGPL-3.0.</p>
             </div>
         </footer>
     );

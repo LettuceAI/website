@@ -43,7 +43,7 @@
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
+    --background: #12110f;
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
     --card-foreground: oklch(0.985 0 0);
@@ -120,10 +120,12 @@
     --radius-4xl: calc(var(--radius) + 16px);
 
     /* App UI demo colors — enables bg-surface, text-fg, border-fg etc. */
-    --color-surface: #050505;
-    --color-surface-el: #0a0a0a;
+    --color-surface: #12110f;
+    --color-surface-el: #181714;
+    --color-surface-card: #1d1c19;
+    --color-surface-hover: #262521;
     --color-fg: #ffffff;
-    --color-nav: #0a0a0a;
+    --color-nav: #181714;
     --color-danger: #ef4444;
     --color-warning: #f59e0b;
     --color-info: #3b82f6;
@@ -250,7 +252,8 @@
 
 /* Custom Prose Styles for Docs */
 .prose {
-  line-height: 1.75;
+  font-size: 1.0625rem;
+  line-height: 1.7;
 }
 
 .prose h1 {
@@ -280,55 +283,51 @@
 
 .prose p {
   margin-bottom: 1.5rem;
-  color: var(--color-muted-foreground);
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .prose p.lead {
-  font-size: 1.25rem;
-  line-height: 1.6;
-  color: var(--color-muted-foreground);
+  font-size: 1.1875rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.75);
   margin-bottom: 2.5rem;
 }
 
 /* Images in Docs */
 .prose img {
-  @apply rounded-2xl border border-border/10 shadow-2xl my-8;
+  @apply rounded-2xl my-8;
   max-width: 100%;
   height: auto;
 }
 
-/* Callouts/Alerts */
-.prose .callout {
-  @apply my-8 p-6 rounded-2xl border bg-zinc-900/40 relative overflow-hidden;
+.prose figure img {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 
-.prose .callout-info {
-  @apply border-blue-500/20 bg-blue-500/5;
+/* Callouts/Alerts */
+.prose .callout {
+  @apply my-8 p-6 rounded-lg bg-surface-card relative overflow-hidden;
 }
 
 .prose .callout-warning {
-  @apply border-amber-500/20 bg-amber-500/5;
+  @apply bg-amber-400/[0.09];
 }
 
 .prose .callout-success {
-  @apply border-primary/20 bg-primary/5;
+  @apply bg-primary/[0.1];
 }
 
 /* Links - only style links without explicit classes */
 .prose a:where(:not([class*="bg-"]):not([class*="text-"]):not([class*="flex"])) {
-  color: var(--color-primary);
-  text-decoration: none;
-  @apply font-medium transition-colors hover:text-primary/80;
-}
-
-.prose a:where(:not([class*="bg-"]):not([class*="text-"]):not([class*="flex"])):hover {
-  text-decoration: underline;
+  @apply font-medium text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white;
 }
 
 .prose ul, .prose ol {
   margin-bottom: 1.5rem;
   padding-left: 1.5rem;
-  color: var(--color-muted-foreground);
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .prose ul {
@@ -351,12 +350,12 @@
 .prose code {
   font-family: ui-monospace, monospace;
   font-size: 0.9em;
-  @apply bg-zinc-800/80 px-1.5 py-0.5 rounded-md border border-white/5;
+  @apply bg-white/[0.06] px-1.5 py-0.5 rounded-md;
   color: #e4e4e7;
 }
 
 .prose pre {
-  @apply my-6 p-4 bg-zinc-900 border border-border/10 rounded-xl overflow-x-auto;
+  @apply my-6 p-5 bg-surface-card rounded-lg overflow-x-auto;
 }
 
 .prose pre code {
@@ -377,7 +376,7 @@
 }
 
 .blog-content blockquote {
-  @apply my-8 pl-6 border-l-2 border-primary/40 text-white/55;
+  @apply my-8 pl-6 border-l-2 border-white/25 text-white/75;
   font-style: normal;
 }
 
@@ -390,26 +389,27 @@
 }
 
 .blog-content h2 {
-  font-family: "Fraunces Variable", serif;
-  font-weight: 600;
+  font-size: 1.75rem;
+  font-weight: 700;
   letter-spacing: -0.015em;
 }
 
-.blog-content table {
+.prose table {
+  min-width: 0;
   width: 100%;
   border-collapse: collapse;
   margin: 2rem 0;
   font-size: 0.95em;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 0.75rem;
+  background: var(--color-surface-card, #1d1c19);
+  border-radius: 0.5rem;
   overflow: hidden;
 }
 
-.blog-content thead {
+.prose thead {
   background: rgba(255, 255, 255, 0.03);
 }
 
-.blog-content th {
+.prose th {
   text-align: left;
   padding: 0.75rem 1rem;
   font-weight: 600;
@@ -417,22 +417,22 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.blog-content td {
+.prose td {
   padding: 0.75rem 1rem;
-  color: var(--color-muted-foreground);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.75);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-.blog-content tbody tr:last-child td {
+.prose tbody tr:last-child td {
   border-bottom: none;
 }
 
-.blog-content tbody tr:hover {
+.prose tbody tr:hover {
   background: rgba(255, 255, 255, 0.02);
 }
 
 .blog-content .mermaid {
-  @apply my-8 p-6 rounded-2xl border border-white/[0.06] bg-white/[0.02];
+  @apply my-8 p-6 rounded-lg bg-surface-card;
   display: flex;
   justify-content: center;
   overflow-x: auto;
@@ -441,4 +441,16 @@
 .blog-content .mermaid svg {
   max-width: 100%;
   height: auto;
+}
+
+@media (max-width: 640px) {
+  .prose table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .prose th,
+  .prose td {
+    min-width: 7rem;
+  }
 }

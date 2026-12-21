@@ -1,163 +1,118 @@
-import { SEO } from "@/components/common/SEO";
-import { motion } from "framer-motion";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getAllPosts, formatBlogDate } from "@/lib/blog";
+import { PageHeader } from "@/components/common/PageHeader";
+import { SEO } from "@/components/common/SEO";
+import { formatBlogDate, getAllPosts, type BlogPostMeta } from "@/lib/blog";
+import { cn } from "@/lib/utils";
+
+const description = "Releases, the models we train, comparisons and how the app is built, written by the people who make LettuceAI.";
+
+function Cover({ post, className }: { post: BlogPostMeta; className?: string }) {
+    return (
+        <div className={cn("relative aspect-[16/10] overflow-hidden rounded-lg bg-surface-card", className)}>
+            {post.cover && (
+                <img
+                    src={post.cover}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                />
+            )}
+        </div>
+    );
+}
+
+function Meta({ post }: { post: BlogPostMeta }) {
+    return (
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-[15px] text-white/55">
+            {post.categories[0] && <span className="font-medium text-white/85">{post.categories[0]}</span>}
+            <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
+        </p>
+    );
+}
 
 export function BlogPage() {
-  const posts = getAllPosts();
-  const featuredIndex = posts.findIndex((p) => p.featured);
-  const featured = featuredIndex >= 0 ? posts[featuredIndex] : posts[0];
-  const rest = posts.filter((p) => p.slug !== featured?.slug);
+    const posts = getAllPosts();
+    const [category, setCategory] = useState<string | null>(null);
 
-  return (
-    <>
-      <SEO
-        title="Blog"
-        description="Notes from the LettuceAI team — releases, technical deep-dives, and the thinking behind the product."
-        path="/blog"
-        jsonLd={{
-          "@context": "https://schema.org",
-          "@type": "Blog",
-          name: "LettuceAI Blog",
-          url: "https://lettuceai.app/blog",
-          description:
-            "Notes from the LettuceAI team — releases, technical deep-dives, and the thinking behind the product.",
-        }}
-      />
-      <main className="min-h-screen bg-[#050505] pt-28 pb-24">
-        <div className="max-w-6xl mx-auto px-6 sm:px-10">
-          <motion.header
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-20"
-          >
-            <div className="text-[13px] font-semibold text-white/80 mb-8">
-              Blog
-            </div>
-            <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl font-semibold text-white tracking-[-0.02em] leading-[1.05] mb-6">
-              Notes &{" "}
-              <span className="italic text-primary">writing</span>
-            </h1>
-            <p className="text-base text-white/45 leading-[1.7] max-w-xl mx-auto">
-              Releases, technical deep-dives, and the thinking behind the
-              product. Written by the people building it.
-            </p>
-          </motion.header>
+    const latest = posts[0];
+    const categories = [...new Set(posts.flatMap((post) => post.categories))];
+    const rest = posts.filter((post) => post.slug !== latest?.slug && (!category || post.categories.includes(category)));
 
-          {posts.length === 0 ? (
-            <p className="text-center text-white/30 text-sm">
-              No posts yet. Check back soon.
-            </p>
-          ) : (
-            <>
-              {featured && (
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.05 }}
-                  className="mb-20"
-                >
-                  <FeaturedCard post={featured} />
-                </motion.div>
-              )}
-
-              {rest.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-16">
-                  {rest.map((post, i) => (
-                    <motion.div
-                      key={post.slug}
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4, delay: 0.05 * (i + 1) }}
-                    >
-                      <PostCard post={post} />
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </main>
-    </>
-  );
-}
-
-function FeaturedCard({ post }: { post: ReturnType<typeof getAllPosts>[number] }) {
-  return (
-    <Link to={`/blog/${post.slug}`} className="group block">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-        <div className="lg:col-span-7 relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02]">
-          {post.cover ? (
-            <img
-              src={post.cover}
-              alt={post.title}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+    return (
+        <>
+            <SEO
+                title="Blog"
+                description={description}
+                path="/blog"
+                jsonLd={{
+                    "@context": "https://schema.org",
+                    "@type": "Blog",
+                    name: "LettuceAI Blog",
+                    url: "https://lettuceai.app/blog",
+                    description,
+                }}
             />
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent" />
-          )}
-        </div>
-        <div className="lg:col-span-5">
-          <CategoryRow categories={post.categories} />
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold text-white leading-[1.1] tracking-[-0.015em] mb-5 group-hover:text-primary transition-colors duration-300">
-            {post.title}
-          </h2>
-          {post.excerpt && (
-            <p className="text-[15px] text-white/50 leading-[1.65] mb-5">
-              {post.excerpt}
-            </p>
-          )}
-          <time className="text-[12px] text-white/35" dateTime={post.date}>
-            {formatBlogDate(post.date)}
-          </time>
-        </div>
-      </div>
-    </Link>
-  );
-}
+            <main className="bg-surface">
+                <section className="mx-auto max-w-[1280px] px-6 pb-14 pt-32 sm:px-10 sm:pb-20 sm:pt-40">
+                    <PageHeader title="Blog" lead={description} />
 
-function PostCard({ post }: { post: ReturnType<typeof getAllPosts>[number] }) {
-  return (
-    <Link to={`/blog/${post.slug}`} className="group block">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] mb-6">
-        {post.cover ? (
-          <img
-            src={post.cover}
-            alt={post.title}
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent" />
-        )}
-      </div>
-      <CategoryRow categories={post.categories} />
-      <h3 className="font-display text-2xl font-semibold text-white leading-[1.15] tracking-[-0.01em] mb-3 group-hover:text-primary transition-colors duration-300">
-        {post.title}
-      </h3>
-      {post.excerpt && (
-        <p className="text-[14px] text-white/45 leading-[1.65] mb-4">
-          {post.excerpt}
-        </p>
-      )}
-      <time className="text-[12px] text-white/35" dateTime={post.date}>
-        {formatBlogDate(post.date)}
-      </time>
-    </Link>
-  );
-}
+                    {posts.length === 0 && <p className="mt-14 text-white/60">Nothing here yet.</p>}
 
-function CategoryRow({ categories }: { categories: string[] }) {
-  if (categories.length === 0) return null;
-  return (
-    <div className="flex items-center gap-4 mb-4 text-[12px] font-semibold text-white/75">
-      {categories.map((cat, i) => (
-        <span key={cat} className="flex items-center gap-4">
-          {i > 0 && <span className="text-white/20">·</span>}
-          <span>{cat}</span>
-        </span>
-      ))}
-    </div>
-  );
+                    {latest && (
+                        <Link to={`/blog/${latest.slug}`} className="group mt-14 block overflow-hidden rounded-2xl bg-surface-card transition-colors hover:bg-surface-hover">
+                            <Cover post={latest} className="rounded-none sm:aspect-[2/1]" />
+                            <div className="grid gap-x-16 gap-y-5 p-6 sm:p-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+                                <h2 className="text-balance text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">{latest.title}</h2>
+                                <div>
+                                    {latest.excerpt && <p className="text-base leading-relaxed text-white/70 sm:text-lg">{latest.excerpt}</p>}
+                                    <div className="mt-5">
+                                        <Meta post={latest} />
+                                    </div>
+                                </div>
+                            </div>
+                        </Link>
+                    )}
+                </section>
+
+                {posts.length > 1 && (
+                    <section className="mx-auto max-w-[1280px] px-6 py-14 sm:px-10 sm:py-20">
+                        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">Earlier posts</h2>
+                            <div className="-mx-6 flex gap-1 overflow-x-auto px-6 sm:mx-0 sm:flex-wrap sm:px-0">
+                                {[null, ...categories].map((name) => (
+                                    <button
+                                        key={name ?? "all"}
+                                        type="button"
+                                        onClick={() => setCategory(name)}
+                                        aria-pressed={category === name}
+                                        className={cn(
+                                            "shrink-0 rounded-lg px-4 py-2 text-[15px] font-medium transition-colors",
+                                            category === name ? "bg-white text-black" : "text-white/65 hover:bg-surface-hover hover:text-white",
+                                        )}
+                                    >
+                                        {name ?? "All"}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="mt-12 grid grid-cols-1 gap-x-6 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+                            {rest.map((post) => (
+                                <Link key={post.slug} to={`/blog/${post.slug}`} className="group block">
+                                    <Cover post={post} />
+                                    <h3 className="mt-6 text-xl font-semibold leading-snug text-white">{post.title}</h3>
+                                    {post.excerpt && <p className="mt-2 line-clamp-3 leading-relaxed text-white/65">{post.excerpt}</p>}
+                                    <div className="mt-4">
+                                        <Meta post={post} />
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                        {rest.length === 0 && <p className="mt-12 text-white/60">No earlier posts in {category}.</p>}
+                    </section>
+                )}
+            </main>
+        </>
+    );
 }

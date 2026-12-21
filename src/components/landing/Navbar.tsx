@@ -1,217 +1,298 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Snowflake, Download } from "lucide-react";
+import { ChevronDown, ChevronRight, Menu, Snowflake, X } from "lucide-react";
 import { FaGithub, FaDiscord } from "react-icons/fa";
-import { useState, useEffect } from "react";
+import { NavigationMenu } from "radix-ui";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { images } from "@/config/images";
 import { links } from "@/config/links";
 import { useSnow } from "@/contexts/SnowContext";
+import { useGitHubStats } from "@/hooks/useGitHubStats";
+import { cn } from "@/lib/utils";
 
-const NAV_LINKS = [
-    { name: "Docs", href: "/docs" },
-    { name: "Blog", href: "/blog" },
-    { name: "Convert", href: "/convert" },
-    { name: "Changelog", href: "/changelog" },
-    { name: "FAQ", href: "/faq" },
+interface Item {
+    title: string;
+    body: string;
+    href: string;
+}
+
+const DOCS: Item[] = [
+    { title: "Characters", body: "Write, import and design characters", href: "/docs/characters" },
+    { title: "Memory", body: "What the app remembers and why", href: "/docs/memory" },
+    { title: "Models", body: "Cloud keys and models on your machine", href: "/docs/models" },
+    { title: "Group chats", body: "Several characters in one scene", href: "/docs/group-chats" },
+    { title: "Companion mode", body: "Moods, closeness and a shared history", href: "/docs/companion-mode" },
+];
+
+const PAGES = [
+    { title: "Providers", href: "/providers" },
+    { title: "Blog", href: "/blog" },
+    { title: "Changelog", href: "/changelog" },
 ] as const;
 
-export function Navbar() {
-    const [isScrolled, setIsScrolled] = useState(false);
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+const RESOURCES: Item[] = [
+    { title: "Convert", body: "Bring in cards from other apps", href: "/convert" },
+    { title: "Memory benchmark", body: "Which model writes the best memories", href: "/benchmarks/memory" },
+    { title: "FAQ", body: "Answers to the common questions", href: "/faq" },
+];
+
+const MOBILE = [
+    { label: "Docs", items: [{ title: "Quick start", href: "/docs/quickstart" }, ...DOCS] },
+    { label: "LettuceAI", items: [...PAGES, ...RESOURCES] },
+];
+
+const noSubscribe = () => () => {};
+
+function detectPlatform(): string | null {
+    const agent = navigator.userAgent;
+    if (/android/i.test(agent)) return "Android";
+    if (/iphone|ipad/i.test(agent)) return null;
+    if (/windows/i.test(agent)) return "Windows";
+    if (/mac os/i.test(agent)) return "macOS";
+    if (/linux/i.test(agent)) return "Linux";
+    return null;
+}
+
+function usePlatform() {
+    return useSyncExternalStore(noSubscribe, detectPlatform, () => null);
+}
+
+function MenuItem({ item }: { item: Item }) {
+    return (
+        <NavigationMenu.Link asChild>
+            <Link to={item.href} className="block rounded-lg px-4 py-2.5 transition-colors hover:bg-white/[0.07]">
+                <span className="block text-[15px] font-semibold text-white">{item.title}</span>
+                <span className="block text-sm text-white/55">{item.body}</span>
+            </Link>
+        </NavigationMenu.Link>
+    );
+}
+
+const top = "rounded-lg px-3 py-2 text-[15px] font-medium outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-primary/60";
+
+function Trigger({ children, active }: { children: string; active: boolean }) {
+    return (
+        <NavigationMenu.Trigger
+            className={cn(
+                top,
+                "group inline-flex items-center gap-1 data-[state=open]:text-white",
+                active ? "text-white" : "text-white/70",
+            )}
+        >
+            {children}
+            <ChevronDown size={14} aria-hidden className="transition-transform duration-200 group-data-[state=open]:rotate-180" />
+        </NavigationMenu.Trigger>
+    );
+}
+
+const panel =
+    "absolute left-1/2 top-full -translate-x-1/2 pt-3 data-[state=open]:animate-in data-[state=open]:fade-in data-[state=closed]:animate-out data-[state=closed]:fade-out duration-150";
+const surface = "rounded-xl bg-surface-card p-2 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] ring-1 ring-white/10";
+
+export function Navbar({ docs = false }: { docs?: boolean }) {
+    const [scrolled, setScrolled] = useState(false);
+    const [open, setOpen] = useState(false);
     const { snowEnabled, toggleSnow, isHolidaySeason } = useSnow();
+    const { stars, loading } = useGitHubStats("LettuceAI", "app");
     const location = useLocation();
+    const platform = usePlatform();
+
+    const [openedAt, setOpenedAt] = useState(location.pathname);
+    if (openedAt !== location.pathname) {
+        setOpenedAt(location.pathname);
+        setOpen(false);
+    }
 
     useEffect(() => {
-        const handleScroll = () => setIsScrolled(window.scrollY > 20);
-        window.addEventListener("scroll", handleScroll, { passive: true });
-        return () => window.removeEventListener("scroll", handleScroll);
+        const onScroll = () => setScrolled(window.scrollY > 8);
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
     }, []);
+
+    useEffect(() => {
+        document.body.style.overflow = open ? "hidden" : "";
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [open]);
+
+    const solid = docs || scrolled || open;
+    const inDocs = location.pathname.startsWith("/docs");
+    const inResources = RESOURCES.some((item) => location.pathname.startsWith(item.href));
 
     return (
         <nav
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-                isScrolled || isMobileMenuOpen
-                    ? "bg-[#050505]/95 backdrop-blur-2xl border-b border-white/[0.06]"
-                    : "bg-transparent"
-            }`}
+            className={cn(
+                "fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300",
+                solid ? "border-white/[0.07] bg-surface/85 backdrop-blur-xl" : "border-transparent bg-transparent",
+            )}
         >
-            <div className="relative px-6 sm:px-10">
-                <div className="flex items-center justify-between h-16">
-                    {/* Logo */}
-                    <Link
-                        to="/"
-                        className="flex items-center gap-2.5 shrink-0 group"
-                    >
-                        <img
-                            src={images.logo}
-                            alt="LettuceAI"
-                            className="w-7 h-7 transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <span className="text-[17px] font-bold text-white tracking-tight">
-                            LettuceAI
-                        </span>
-                    </Link>
+            <div className={cn("relative mx-auto flex h-16 items-center gap-6", docs ? "max-w-[1440px] px-4 sm:px-6 lg:px-8" : "max-w-[1280px] px-6 sm:px-10")}>
+                <Link to="/" className="flex shrink-0 items-center gap-2.5">
+                    <img src={images.logo} alt="" className="h-7 w-auto" />
+                    <span className="text-[17px] font-bold tracking-tight text-white">LettuceAI</span>
+                </Link>
 
-                    {/* Center: Nav links in a pill — absolutely centered to viewport */}
-                    <div className="hidden md:flex items-center absolute left-1/2 -translate-x-1/2">
-                        <div className="relative flex items-center gap-0.5 rounded-full border border-white/[0.06] bg-white/[0.02] px-1.5 py-1">
-                            {NAV_LINKS.map((link) => {
-                                const isActive = location.pathname.startsWith(link.href);
-                                return (
-                                    <Link
-                                        key={link.name}
-                                        to={link.href}
-                                        className={`relative z-10 px-3.5 py-1.5 text-[13px] font-medium rounded-full transition-colors duration-200 ${
-                                            isActive
-                                                ? "text-white"
-                                                : "text-white/50 hover:text-white"
-                                        }`}
-                                    >
-                                        {isActive && (
-                                            <motion.div
-                                                layoutId="nav-active"
-                                                className="absolute inset-0 rounded-full bg-white/[0.08]"
-                                                transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                                            />
-                                        )}
-                                        <span className="relative z-10">{link.name}</span>
+                <NavigationMenu.Root className="absolute left-1/2 hidden -translate-x-1/2 lg:block" delayDuration={80}>
+                    <NavigationMenu.List className="flex items-center">
+                        <NavigationMenu.Item className="relative">
+                            <Trigger active={inDocs}>Docs</Trigger>
+                            <NavigationMenu.Content className={panel}>
+                                <div className={cn(surface, "grid w-[620px] grid-cols-[250px_1fr] gap-2")}>
+                                    <NavigationMenu.Link asChild>
+                                        <Link to="/docs/quickstart" className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-5">
+                                            <img src="/images/scenes/woods.webp" alt="" className="absolute inset-0 h-full w-full object-cover brightness-[0.55] transition-[filter] duration-300 group-hover:brightness-[0.7]" />
+                                            <span className="relative text-xl font-bold text-white">Quick start</span>
+                                            <span className="relative mt-1 text-sm text-white/85">From install to your first chat in a few minutes</span>
+                                        </Link>
+                                    </NavigationMenu.Link>
+                                    <div>
+                                        {DOCS.map((item) => (
+                                            <MenuItem key={item.href} item={item} />
+                                        ))}
+                                        <NavigationMenu.Link asChild>
+                                            <Link to="/docs" className="flex items-center gap-0.5 rounded-lg px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-white/[0.07]">
+                                                All documentation
+                                                <ChevronRight strokeWidth={2.75} className="mt-px h-4 w-4 text-white/45" />
+                                            </Link>
+                                        </NavigationMenu.Link>
+                                    </div>
+                                </div>
+                            </NavigationMenu.Content>
+                        </NavigationMenu.Item>
+                        {PAGES.map((page) => (
+                            <NavigationMenu.Item key={page.href}>
+                                <NavigationMenu.Link asChild>
+                                    <Link to={page.href} className={cn(top, location.pathname.startsWith(page.href) ? "text-white" : "text-white/70")}>
+                                        {page.title}
                                     </Link>
-                                );
-                            })}
-                        </div>
-                    </div>
+                                </NavigationMenu.Link>
+                            </NavigationMenu.Item>
+                        ))}
+                        <NavigationMenu.Item className="relative">
+                            <Trigger active={inResources}>Resources</Trigger>
+                            <NavigationMenu.Content className={panel}>
+                                <div className={cn(surface, "w-[330px]")}>
+                                    {RESOURCES.map((item) => (
+                                        <MenuItem key={item.href} item={item} />
+                                    ))}
+                                    <NavigationMenu.Link asChild>
+                                        <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block rounded-lg px-4 py-2.5 transition-colors hover:bg-white/[0.07]">
+                                            <span className="block text-[15px] font-semibold text-white">Discord</span>
+                                            <span className="block text-sm text-white/55">Get help and share characters</span>
+                                        </a>
+                                    </NavigationMenu.Link>
+                                </div>
+                            </NavigationMenu.Content>
+                        </NavigationMenu.Item>
+                    </NavigationMenu.List>
+                </NavigationMenu.Root>
 
-                    {/* Right: Actions */}
-                    <div className="hidden md:flex items-center gap-1">
-                        {isHolidaySeason && (
-                            <button
-                                onClick={toggleSnow}
-                                className={`p-2 rounded-full transition-colors ${
-                                    snowEnabled
-                                        ? "text-cyan-400 bg-cyan-500/10"
-                                        : "text-white/30 hover:text-white/60 hover:bg-white/[0.04]"
-                                }`}
-                                title={snowEnabled ? "Turn off snow" : "Turn on snow"}
-                            >
-                                <Snowflake size={15} />
-                            </button>
-                        )}
-                        <a
-                            href={links.discord}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-white/30 hover:text-white/60 transition-colors rounded-full hover:bg-white/[0.04]"
-                            aria-label="Discord"
+                <div className="ml-auto hidden items-center gap-1 lg:flex">
+                    {isHolidaySeason && (
+                        <button
+                            type="button"
+                            onClick={toggleSnow}
+                            aria-pressed={snowEnabled}
+                            aria-label={snowEnabled ? "Turn off snow" : "Turn on snow"}
+                            className={cn("rounded-lg p-2 transition-colors hover:text-white", snowEnabled ? "text-white/70" : "text-white/35")}
                         >
-                            <FaDiscord size={16} />
-                        </a>
-                        <a
-                            href={links.github}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-white/30 hover:text-white/60 transition-colors rounded-full hover:bg-white/[0.04]"
-                            aria-label="GitHub"
-                        >
-                            <FaGithub size={16} />
-                        </a>
-
-                        <div className="w-px h-4 bg-white/[0.08] mx-1.5" />
-
-                        <Link
-                            to="/download"
-                            className="inline-flex items-center gap-2 h-8 px-4 text-[13px] font-semibold text-white bg-primary/90 hover:bg-primary rounded-full transition-colors"
-                        >
-                            <Download size={13} strokeWidth={2.5} />
-                            Download
-                        </Link>
-                    </div>
-
-                    {/* Mobile Menu Button */}
-                    <button
-                        className="md:hidden p-2 text-white/50 hover:text-white transition-colors rounded-full hover:bg-white/[0.05]"
-                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                        aria-label="Toggle menu"
+                            <Snowflake size={17} />
+                        </button>
+                    )}
+                    <a
+                        href={links.githubRepo}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={!loading && stars > 0 ? `GitHub, ${stars} stars` : "GitHub"}
+                        className="inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-[15px] font-medium text-white/70 transition-colors hover:text-white"
                     >
-                        {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-                    </button>
+                        <FaGithub size={18} />
+                        {!loading && stars > 0 && <span className="tabular-nums">{stars.toLocaleString("en")}</span>}
+                    </a>
+                    <Link to="/download" className="ml-2 inline-flex h-9 items-center rounded-lg bg-white px-4 text-[15px] font-semibold text-black transition-colors hover:bg-white/85">
+                        Download
+                    </Link>
                 </div>
 
-                {/* Mobile Navigation */}
-                <AnimatePresence>
-                    {isMobileMenuOpen && (
-                        <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
-                            className="md:hidden overflow-hidden border-t border-white/[0.06]"
-                        >
-                            <div className="py-4 space-y-1">
-                                {NAV_LINKS.map((link, i) => (
-                                    <motion.div
-                                        key={link.name}
-                                        initial={{ opacity: 0, x: -10 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: i * 0.05 }}
-                                    >
-                                        <Link
-                                            to={link.href}
-                                            className="block px-3 py-2.5 text-[14px] font-medium text-white/50 hover:text-white hover:bg-white/[0.04] rounded-lg transition-colors"
-                                            onClick={() => setIsMobileMenuOpen(false)}
-                                        >
-                                            {link.name}
-                                        </Link>
-                                    </motion.div>
-                                ))}
-
-                                <div className="flex items-center gap-2 px-3 pt-2">
-                                    <a
-                                        href={links.discord}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="p-2.5 text-white/40 hover:text-white/70 transition-colors rounded-lg hover:bg-white/[0.04]"
-                                        onClick={() => setIsMobileMenuOpen(false)}
-                                    >
-                                        <FaDiscord size={18} />
-                                    </a>
-                                    <a
-                                        href={links.github}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="p-2.5 text-white/40 hover:text-white/70 transition-colors rounded-lg hover:bg-white/[0.04]"
-                                        onClick={() => setIsMobileMenuOpen(false)}
-                                    >
-                                        <FaGithub size={18} />
-                                    </a>
-                                    {isHolidaySeason && (
-                                        <button
-                                            onClick={toggleSnow}
-                                            className={`p-2.5 rounded-lg transition-colors ${
-                                                snowEnabled
-                                                    ? "text-cyan-400 bg-cyan-500/10"
-                                                    : "text-white/40 hover:text-white/70 hover:bg-white/[0.04]"
-                                            }`}
-                                        >
-                                            <Snowflake size={18} />
-                                        </button>
-                                    )}
-                                </div>
-
-                                <div className="px-3 pt-2">
-                                    <Link
-                                        to="/download"
-                                        className="flex items-center justify-center gap-2 w-full h-10 text-[14px] font-semibold text-white bg-primary/90 hover:bg-primary rounded-lg transition-colors"
-                                        onClick={() => setIsMobileMenuOpen(false)}
-                                    >
-                                        <Download size={15} strokeWidth={2.5} />
-                                        Download
-                                    </Link>
-                                </div>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                <button
+                    type="button"
+                    className="-mr-2 ml-auto rounded-lg p-2 text-white/70 transition-colors hover:text-white lg:hidden"
+                    onClick={() => setOpen((value) => !value)}
+                    aria-label={open ? "Close menu" : "Open menu"}
+                    aria-expanded={open}
+                >
+                    {open ? <X size={22} /> : <Menu size={22} />}
+                </button>
             </div>
+
+            <AnimatePresence>
+                {open && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="h-[calc(100svh-4rem)] overflow-y-auto bg-surface px-6 pb-10 pt-4 lg:hidden"
+                    >
+                        <Link
+                            to="/download"
+                            className="flex h-12 w-full items-center justify-center rounded-xl bg-white text-base font-semibold text-black"
+                        >
+                            {platform ? `Download for ${platform}` : "Download"}
+                        </Link>
+                        <div className="mt-8 grid grid-cols-2 gap-x-6">
+                            {MOBILE.map((group) => (
+                                <div key={group.label}>
+                                    <p className="text-sm text-white/50">{group.label}</p>
+                                    <div className="mt-2">
+                                        {group.items.map((item) => (
+                                            <Link key={item.href} to={item.href} className="block py-2.5 text-lg font-semibold text-white">
+                                                {item.title}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="mt-8 flex items-center gap-3">
+                            <a
+                                href={links.githubRepo}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 text-[15px] font-medium text-white/80"
+                            >
+                                <FaGithub size={17} />
+                                GitHub
+                            </a>
+                            <a
+                                href={links.discord}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 text-[15px] font-medium text-white/80"
+                            >
+                                <FaDiscord size={17} />
+                                Discord
+                            </a>
+                            {isHolidaySeason && (
+                                <button
+                                    type="button"
+                                    onClick={toggleSnow}
+                                    aria-pressed={snowEnabled}
+                                    aria-label={snowEnabled ? "Turn off snow" : "Turn on snow"}
+                                    className={cn(
+                                        "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10",
+                                        snowEnabled ? "text-white" : "text-white/40",
+                                    )}
+                                >
+                                    <Snowflake size={17} />
+                                </button>
+                            )}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </nav>
     );
 }

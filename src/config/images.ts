@@ -4,7 +4,7 @@
  * Replace the placeholder URLs with your cloud CDN URLs
  */
 export const images = {
-  logo: `https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEKHtLXijUThaiVjQ5lFnW8C6uS7RMmf4pPb9t`,
+  logo: "/logo-mark.svg",
 
   desktopView: `https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEfNzuUARwzBGL7mPAbcZYn9yR6UWxaFkXK58g`,
 
@@ -35,31 +35,31 @@ export const images = {
   },
   
   memory: {
-    memoryHeatLifeCycle: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEBCTJVYXeaxpi2W1v7t9cGgFBwm4kZdrEyDTJ",
-    memoryMaintenanceCycle: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiELhtqdUum4E1s7fKcbIrtgJlMzOkUhDv6GqQX",
-    memoryTurnFlow: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiE29TgWm0CPqXAWsoHbY7GZ0FzOUpuygEvIwme",
-    memoryStateOverview: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiExmjHl3mUkw2MN5G1QtVTFbq6Audpci7RZUDX",
-    memoryRetrievalFlow: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEhN9IRQYy8QKsz1bUcRixZ7tHBO4qoCruLYPV",
+    memoryHeatLifeCycle: "/docs/graphs/memory-heat-lifecycle-v1.svg",
+    memoryMaintenanceCycle: "/docs/graphs/memory-maintenance-cycle-v1.svg",
+    memoryTurnFlow: "/docs/graphs/memory-turn-flow-v1.svg",
+    memoryStateOverview: "/docs/graphs/memory-state-overview-v1.svg",
+    memoryRetrievalFlow: "/docs/graphs/memory-retrieval-flow-v1.svg",
   },
 
   branching: {
-    tree: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEXHz5AwhURCmJTLy5bkWoeHzN28xMVBZ4s6f7",
+    tree: "/docs/graphs/branching-tree-v1.svg",
   },
 
   companion: {
-    soulGrowth: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiE8T7sJ7qFdHBKrgh7YW2EbSeyfUJVmjDRkonu",
+    soulGrowth: "/docs/graphs/companion-soul-growth-v1.svg",
   },
 
   localInference: {
-    runnability: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEoykKp8xgeUAy1BckbI0oS8FO2ihTxv7GqEl9",
+    runnability: "/docs/graphs/local-runnability-v1.svg",
   },
 
   lorebook: {
-    activation: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEUOXWboPbRA1NIGj6hJzEkX5OZctnWP7QpK80",
+    activation: "/docs/graphs/lorebook-activation-v1.svg",
   },
 
   aiBasics: {
-    contextWindow: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiElfsvXoM7C73dLiJV9kSZtR4oG2cbhwPzgNan",
+    contextWindow: "/docs/graphs/context-window-v1.svg",
   },
 
   quickStart: {
@@ -103,7 +103,7 @@ export const images = {
     chat: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiE7NJlCdS3XDOMPNhgrUjbZp9fWTYnCuB0v4wx",
     settings:
       "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEPKwYHeQmcHWF6TyX3N5xaVrkuSGLnlRKZv81",
-    directorFlow: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEzR2WB65CgsDQbf3mrGI2U5jA9RHS8i0x1naJ",
+    directorFlow: "/docs/graphs/group-director-flow-v1.svg",
   },
 
   imageGeneration: {
@@ -125,7 +125,7 @@ export const images = {
       "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiE80xZv9qFdHBKrgh7YW2EbSeyfUJVmjDRkonu",
     designReferenceDraftingUI:
       "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEQHqKK0g9vKmiI437oLMurRteET6N0XOnDfwW",
-    sceneFlow: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEj1NfOZyefClpeDuryxBRsUFaKGm9Jk3d017L",
+    sceneFlow: "/docs/graphs/image-scene-flow-v1.svg",
   },
 
   sync: {
@@ -134,7 +134,7 @@ export const images = {
       "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEf11ZFERwzBGL7mPAbcZYn9yR6UWxaFkXK58g",
     client:
       "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiEorEg7ixgeUAy1BckbI0oS8FO2ihTxv7GqEl9",
-    flow: "https://lhdgeo5fms.ufs.sh/f/m0TBUtMLsaiERiXzz4Jx2P34yDg6iKGIpAlcoTf9etwqHkzC",
+    flow: "/docs/graphs/sync-handshake-v1.svg",
   },
 
   replyHelper: {

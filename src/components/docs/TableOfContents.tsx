@@ -12,7 +12,7 @@ export function TableOfContents() {
     const [activeId, setActiveId] = useState<string>("");
 
     useEffect(() => {
-        const elements = Array.from(document.querySelectorAll("h1, h2, h3"))
+        const elements = Array.from(document.querySelectorAll("main h2, main h3"))
             .filter((el) => {
                 // Ensure the element has an ID to link to
                 return el.id;
@@ -62,11 +62,9 @@ export function TableOfContents() {
 
     return (
         <div className="space-y-4">
-            <h5 className="text-xs font-semibold text-white uppercase tracking-wider mb-6">
-                On this page
-            </h5>
+            <p className="mb-4 text-[15px] font-semibold text-white">On this page</p>
             <div className="relative">
-                <ul className="space-y-1 text-sm">
+                <ul className="text-sm">
                     {items.map((item) => {
                         const isActive = activeId === item.id;
 
@@ -81,11 +79,9 @@ export function TableOfContents() {
                                         setActiveId(item.id);
                                     }}
                                     className={cn(
-                                        "block transition-all duration-200 hover:text-white border-l-2 py-1",
-                                        isActive ? "border-primary text-primary font-medium" : "border-transparent text-muted-foreground",
-                                        item.level === 1 && "pl-4",
-                                        item.level === 2 && "pl-4",
-                                        item.level === 3 && "pl-8 text-xs"
+                                        "block py-1.5 leading-snug transition-colors hover:text-white",
+                                        isActive ? "font-medium text-white" : "text-white/55",
+                                        item.level === 3 && "pl-4"
                                     )}
                                 >
                                     {item.text}

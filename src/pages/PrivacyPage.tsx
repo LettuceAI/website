@@ -1,6 +1,5 @@
+import { LegalPage, LegalSection } from "@/components/common/LegalPage";
 import { SEO } from "@/components/common/SEO";
-import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
 
 export function PrivacyPage() {
     return (
@@ -10,41 +9,8 @@ export function PrivacyPage() {
             description="LettuceAI Privacy Policy — learn how your data stays local and what we do and do not collect."
             path="/privacy"
         />
-        <main className="min-h-screen bg-[#050505] pt-28 pb-20">
-            <div className="max-w-3xl mx-auto px-6 sm:px-10">
-                {/* Header */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="mb-12"
-                >
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="w-8 h-px bg-primary/40" />
-                        <span className="text-primary text-[11px] font-semibold uppercase tracking-[0.2em]">
-                            Legal
-                        </span>
-                    </div>
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight mb-4">
-                        Privacy{" "}
-                        <span className="font-display italic text-primary">
-                            Policy
-                        </span>
-                    </h1>
-                    <p className="text-[15px] text-white/35">
-                        Effective Date: March 29, 2026
-                    </p>
-                </motion.div>
-
-                {/* Content */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.1 }}
-                    className="space-y-8"
-                >
-                    {/* Intro */}
-                    <p className="text-[15px] text-white/45 leading-[1.8]">
+        <LegalPage title="Privacy Policy" lead="Effective March 29, 2026. What LettuceAI does and does not collect. The app is open source and keeps your data on your device." path="/privacy">
+                    <p className="text-[17px] leading-relaxed text-white/75">
                         This Privacy Policy explains what LettuceAI ("we," "us,"
                         or "our") does and does not collect in connection with
                         LettuceAI. LettuceAI is an open source, local-first app.
@@ -53,25 +19,23 @@ export function PrivacyPage() {
                         stored on your device, not on our servers.
                     </p>
 
-                    {/* 1. Contact */}
-                    <Section title="1. Contact">
+                    <LegalSection title="1. Contact">
                         <p>
                             If you have privacy questions, contact:
                         </p>
                         <p className="mt-2">
-                            <span className="text-white/60">LettuceAI</span>
+                            <span className="font-medium text-white">LettuceAI</span>
                             <br />
                             <a
                                 href="mailto:lettuceai.app@gmail.com"
-                                className="text-primary/70 hover:text-primary transition-colors"
+                                className="text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
                             >
                                 lettuceai.app@gmail.com
                             </a>
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 2. What We Generally Do Not Collect */}
-                    <Section title="2. What We Generally Do Not Collect">
+                    <LegalSection title="2. What We Generally Do Not Collect">
                         <p>
                             We do not operate LettuceAI as a hosted account
                             service. As a result, we generally do not receive or
@@ -101,10 +65,9 @@ export function PrivacyPage() {
                             we usually cannot access it, export it, correct it,
                             delete it for you, or provide it to third parties.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 3. Information Stored Locally */}
-                    <Section title="3. Information Stored Locally On Your Device">
+                    <LegalSection title="3. Information Stored Locally On Your Device">
                         <p>
                             LettuceAI stores most app data locally on your
                             device. Depending on how you use the app, that may
@@ -142,10 +105,9 @@ export function PrivacyPage() {
                             to your device security, backups, and the policies
                             of any third-party services you choose to use.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 4. No App Payments */}
-                    <Section title="4. No App Payments">
+                    <LegalSection title="4. No App Payments">
                         <p>
                             We do not charge users for access to the LettuceAI
                             app itself. If you choose to connect third-party AI,
@@ -155,16 +117,15 @@ export function PrivacyPage() {
                             and do not receive those usage charges on behalf of
                             those providers.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 5. Information We May Receive */}
-                    <Section title="5. Information We May Receive">
+                    <LegalSection title="5. Information We May Receive">
                         <p>
                             We may receive limited information in the following
                             cases:
                         </p>
 
-                        <h4 className="text-[14px] font-semibold text-white/70 mt-5 mb-2">
+                        <h4>
                             A. Optional analytics
                         </h4>
                         <p>
@@ -179,7 +140,7 @@ export function PrivacyPage() {
                             able to disable them in the app settings.
                         </p>
 
-                        <h4 className="text-[14px] font-semibold text-white/70 mt-5 mb-2">
+                        <h4>
                             B. Support communications
                         </h4>
                         <p>
@@ -196,7 +157,7 @@ export function PrivacyPage() {
                             </li>
                         </ul>
 
-                        <h4 className="text-[14px] font-semibold text-white/70 mt-5 mb-2">
+                        <h4>
                             C. Website and download page traffic
                         </h4>
                         <p>
@@ -205,10 +166,9 @@ export function PrivacyPage() {
                             collect technical information such as IP address,
                             user agent, referrer, and request timestamps.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 6. Information Sent To Third Parties */}
-                    <Section title="6. Information Sent To Third Parties At Your Direction">
+                    <LegalSection title="6. Information Sent To Third Parties At Your Direction">
                         <p>
                             LettuceAI allows you to connect third-party
                             services. When you use those features, data may be
@@ -238,10 +198,9 @@ export function PrivacyPage() {
                             Privacy Policy. Their own terms and privacy policies
                             apply.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 7. External Services */}
-                    <Section title="7. External Services Used By The App">
+                    <LegalSection title="7. External Services Used By The App">
                         <p>
                             Depending on which features you use, LettuceAI may
                             connect to external services such as:
@@ -275,10 +234,9 @@ export function PrivacyPage() {
                             features, some or all of those external connections
                             may not be used for your content generation at all.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 8. Backups, Sync */}
-                    <Section title="8. Backups, Sync, And Local Transfers">
+                    <LegalSection title="8. Backups, Sync, And Local Transfers">
                         <p>
                             LettuceAI includes local backup, restore, export,
                             import, and local-network sync features. Please
@@ -304,20 +262,18 @@ export function PrivacyPage() {
                             We do not receive those backups or sync transfers
                             unless you separately send them to us.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 9. Camera Access */}
-                    <Section title="9. Camera Access">
+                    <LegalSection title="9. Camera Access">
                         <p>
                             On supported mobile builds, the app may request
                             camera access for QR or barcode scanning used in
                             device sync flows. We do not use the camera for
                             remote collection or background surveillance.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 10. How We Use Information */}
-                    <Section title="10. How We Use Information We Actually Receive">
+                    <LegalSection title="10. How We Use Information We Actually Receive">
                         <p>
                             If we receive information described in this Privacy
                             Policy, we may use it to:
@@ -338,10 +294,9 @@ export function PrivacyPage() {
                             </li>
                             <li>Comply with legal obligations</li>
                         </ul>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 11. How We Share Information */}
-                    <Section title="11. How We Share Information">
+                    <LegalSection title="11. How We Share Information">
                         <p>
                             We do not sell your personal information. We may
                             share information that we actually possess only in
@@ -366,10 +321,9 @@ export function PrivacyPage() {
                         <p className="mt-3">
                             We cannot disclose local app content we do not have.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 12. Data Retention */}
-                    <Section title="12. Data Retention">
+                    <LegalSection title="12. Data Retention">
                         <p>
                             Local app data remains on your device until you
                             delete it, overwrite it, uninstall the app, or move
@@ -390,10 +344,9 @@ export function PrivacyPage() {
                                 to hosting or infrastructure retention practices
                             </li>
                         </ul>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 13. Security */}
-                    <Section title="13. Security">
+                    <LegalSection title="13. Security">
                         <p>
                             No system is perfectly secure, but LettuceAI is
                             designed to keep most user content local to the
@@ -412,10 +365,9 @@ export function PrivacyPage() {
                                 the providers you connect
                             </li>
                         </ul>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 14. International Processing */}
-                    <Section title="14. International Processing">
+                    <LegalSection title="14. International Processing">
                         <p>
                             If you use third-party providers or services, your
                             data may be processed in countries other than your
@@ -425,10 +377,9 @@ export function PrivacyPage() {
                             processed in other countries where those providers
                             operate.
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 15. Your Rights */}
-                    <Section title="15. Your Rights">
+                    <LegalSection title="15. Your Rights">
                         <p>
                             Depending on your jurisdiction, you may have rights
                             regarding personal information we control. Those
@@ -447,16 +398,15 @@ export function PrivacyPage() {
                             control, contact{" "}
                             <a
                                 href="mailto:lettuceai.app@gmail.com"
-                                className="text-primary/70 hover:text-primary transition-colors"
+                                className="text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
                             >
                                 lettuceai.app@gmail.com
                             </a>
                             .
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 16. Children's Privacy */}
-                    <Section title="16. Children's Privacy">
+                    <LegalSection title="16. Children's Privacy">
                         <p>
                             LettuceAI is not directed to children under 18, and
                             we do not knowingly collect personal information
@@ -464,56 +414,22 @@ export function PrivacyPage() {
                             has sent us personal information directly, contact{" "}
                             <a
                                 href="mailto:lettuceai.app@gmail.com"
-                                className="text-primary/70 hover:text-primary transition-colors"
+                                className="text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
                             >
                                 lettuceai.app@gmail.com
                             </a>
                             .
                         </p>
-                    </Section>
+                    </LegalSection>
 
-                    {/* 17. Changes */}
-                    <Section title="17. Changes To This Privacy Policy">
+                    <LegalSection title="17. Changes To This Privacy Policy">
                         <p>
                             We may update this Privacy Policy from time to time.
                             If we make material changes, we will post the
                             updated version and update the Effective Date above.
                         </p>
-                    </Section>
-
-                    {/* Footer nav */}
-                    <div className="pt-8 border-t border-white/[0.06] flex flex-wrap gap-x-6 gap-y-2">
-                        <Link
-                            to="/terms"
-                            className="text-sm text-white/30 hover:text-white/50 transition-colors"
-                        >
-                            Terms of Service
-                        </Link>
-                        <Link
-                            to="/license"
-                            className="text-sm text-white/30 hover:text-white/50 transition-colors"
-                        >
-                            License (AGPL-3.0)
-                        </Link>
-                    </div>
-                </motion.div>
-            </div>
-        </main>
+                    </LegalSection>
+        </LegalPage>
         </>
-    );
-}
-
-function Section({
-    title,
-    children,
-}: {
-    title: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <section className="[&>p]:text-[15px] [&>p]:text-white/45 [&>p]:leading-[1.8] [&>ul]:mt-3 [&>ul]:space-y-1.5 [&>ul]:list-none [&>ul]:pl-0 [&_li]:relative [&_li]:pl-5 [&_li]:text-[15px] [&_li]:text-white/45 [&_li]:leading-[1.8] [&_li]:before:content-[''] [&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:top-[11px] [&_li]:before:w-1.5 [&_li]:before:h-1.5 [&_li]:before:rounded-full [&_li]:before:bg-primary/30">
-            <h2 className="text-lg font-semibold text-white mb-3">{title}</h2>
-            {children}
-        </section>
     );
 }

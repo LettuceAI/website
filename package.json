@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build:embed": "node ../mobile-app/apps/ui/node_modules/vite/bin/vite.js build --config embed/vite.config.mjs",
     "build": "tsc -b && node scripts/releases.mjs && vite build && vite build --ssr src/prerender/entry-server.tsx --outDir .prerender && node scripts/prerender.mjs",
     "lint": "eslint .",
     "preview": "vite preview"

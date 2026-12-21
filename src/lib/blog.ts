@@ -5,15 +5,15 @@ import { marked } from "marked";
 // an unknown key silently falls back to the site default instead of rendering
 // with no font class at all.
 export const TITLE_FONTS = {
-  display: "font-display",          // Fraunces, the site default
+  display: "font-display",          // Fraunces
   grotesk: "font-grotesk",          // Space Grotesk
-  sans: "font-sans",                // Noto Sans
+  sans: "font-sans",                // Noto Sans, the site default
 } as const;
 
 export type TitleFont = keyof typeof TITLE_FONTS;
 
 export function titleFontClass(font?: string): string {
-  return TITLE_FONTS[(font ?? "") as TitleFont] ?? TITLE_FONTS.display;
+  return TITLE_FONTS[(font ?? "") as TitleFont] ?? TITLE_FONTS.sans;
 }
 
 export type BlogPostMeta = {

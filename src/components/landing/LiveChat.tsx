@@ -1,0 +1,56 @@
+import { useEffect, useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface LiveChatProps {
+    scene: "june" | "band" | "tomas" | "memory" | "companion" | "creator" | "lorebook";
+    label: string;
+    eager?: boolean;
+    /** The scene draws its own windows, so the background shows between them. */
+    bare?: boolean;
+    /** A still list: nothing to replay, and the frame takes the height of its content. */
+    fixed?: boolean;
+    className?: string;
+}
+
+/**
+ * A screen drawn by the app's own components, built from `embed/` into `public/embed`.
+ * The replay button sits in the corner of the nearest positioned parent.
+ */
+export function LiveChat({ scene, label, eager = false, bare = false, fixed = false, className }: LiveChatProps) {
+    const frame = useRef<HTMLIFrameElement>(null);
+    const [ready, setReady] = useState(false);
+    const [height, setHeight] = useState<number>();
+    useEffect(() => {
+        if (!fixed) return;
+        const listen = (event: MessageEvent) => {
+            if (event.source === frame.current?.contentWindow && typeof event.data?.height === "number") setHeight(event.data.height);
+        };
+        window.addEventListener("message", listen);
+        return () => window.removeEventListener("message", listen);
+    }, [fixed]);
+    return (
+        <>
+            <div className={cn(!bare && "overflow-hidden bg-[#050505] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10", className)} style={{ height }}>
+                <iframe
+                    ref={frame}
+                    src={`/embed/index.html?scene=${scene}`}
+                    title={label}
+                    tabIndex={-1}
+                    loading={eager ? "eager" : "lazy"}
+                    onLoad={() => setReady(true)}
+                    className={cn("pointer-events-none block h-full w-full border-0 [color-scheme:dark] transition-opacity duration-500", ready ? "opacity-100" : "opacity-0")}
+                />
+            </div>
+            {!fixed && <button
+                type="button"
+                onClick={() => frame.current?.contentWindow?.postMessage("replay", window.location.origin)}
+                aria-label="Replay"
+                title="Replay"
+                className="absolute bottom-2 right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white/80 transition-colors hover:bg-black/90 hover:text-white"
+            >
+                <RotateCcw className="h-4 w-4" />
+            </button>}
+        </>
+    );
+}

@@ -1,55 +1,37 @@
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { allDocsItems } from "@/config/docs-nav";
+import { cn } from "@/lib/utils";
 
 export function DocsPagination() {
     const location = useLocation();
-    const currentIndex = allDocsItems.findIndex(item => item.href === location.pathname);
+    const index = allDocsItems.findIndex((item) => item.href === location.pathname);
+    if (index === -1) return null;
 
-    if (currentIndex === -1) return null;
-
-    const prev = currentIndex > 0 ? allDocsItems[currentIndex - 1] : null;
-    const next = currentIndex < allDocsItems.length - 1 ? allDocsItems[currentIndex + 1] : null;
+    const prev = index > 0 ? allDocsItems[index - 1] : null;
+    const next = index < allDocsItems.length - 1 ? allDocsItems[index + 1] : null;
 
     return (
-        <div className="flex flex-col sm:flex-row gap-4 mt-16 pt-8 border-t border-border/10">
-            {prev ? (
-                <Link
-                    to={prev.href}
-                    className="flex-1 group p-4 rounded-2xl bg-zinc-900/40 border border-border/10 hover:border-primary/20 hover:bg-zinc-900 transition-all duration-300"
-                >
-                    <div className="flex flex-col gap-2">
-                        <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground group-hover:text-primary transition-colors">
-                            <ArrowLeft className="w-3 h-3 transition-transform group-hover:-translate-x-1" />
-                            Previous
-                        </span>
-                        <span className="text-sm font-semibold text-white group-hover:text-primary transition-colors">
-                            {prev.title}
-                        </span>
-                    </div>
-                </Link>
-            ) : (
-                <div className="flex-1" />
+        <nav className="mt-20 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {[
+                { item: prev, label: "Previous" },
+                { item: next, label: "Next" },
+            ].map(({ item, label }) =>
+                item ? (
+                    <Link
+                        key={label}
+                        to={item.href}
+                        className={cn(
+                            "rounded-lg bg-surface-card p-6 transition-colors hover:bg-surface-hover",
+                            label === "Next" && "sm:text-right",
+                        )}
+                    >
+                        <span className="text-[15px] text-white/55">{label}</span>
+                        <span className="mt-1 block text-lg font-semibold text-white">{item.title}</span>
+                    </Link>
+                ) : (
+                    <div key={label} className="hidden sm:block" />
+                ),
             )}
-
-            {next ? (
-                <Link
-                    to={next.href}
-                    className="flex-1 group p-4 rounded-2xl bg-zinc-900/40 border border-border/10 hover:border-primary/20 hover:bg-zinc-900 transition-all duration-300 text-right"
-                >
-                    <div className="flex flex-col gap-2">
-                        <span className="flex items-center justify-end gap-2 text-xs font-medium text-muted-foreground group-hover:text-primary transition-colors">
-                            Next
-                            <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
-                        </span>
-                        <span className="text-sm font-semibold text-white group-hover:text-primary transition-colors">
-                            {next.title}
-                        </span>
-                    </div>
-                </Link>
-            ) : (
-                <div className="flex-1" />
-            )}
-        </div>
+        </nav>
     );
 }

@@ -101,7 +101,7 @@ export const faqCategories: FAQCategory[] = [
       {
         question: "What platforms are supported?",
         answer:
-          "Android is available now. Windows and Linux desktop versions are in development. iOS support is planned for a future release.",
+          "LettuceAI runs on Android, Windows, macOS and Linux. iOS support is planned for a future release.",
       },
       {
         question: "Does LettuceAI work offline?",

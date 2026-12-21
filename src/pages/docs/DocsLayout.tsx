@@ -1,53 +1,73 @@
-import { Outlet, useLocation } from "react-router-dom";
-import { Menu } from "lucide-react";
 import { useState } from "react";
-import { DocsNavbar } from "@/components/docs/DocsNavbar";
+import { Outlet, useLocation } from "react-router-dom";
+import { PanelLeftOpen, Search, X } from "lucide-react";
+import { Navbar } from "@/components/landing/Navbar";
+import { DocsSearch } from "@/components/docs/DocsSearch";
 import { DocsSidebar } from "@/components/docs/DocsSidebar";
 import { DocsPagination } from "@/components/docs/DocsPagination";
 import { TableOfContents } from "@/components/docs/TableOfContents";
+import { allDocsItems } from "@/config/docs-nav";
 
 export function DocsLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const location = useLocation();
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [searching, setSearching] = useState(false);
+    const location = useLocation();
+    const current = allDocsItems.find((item) => item.href === location.pathname);
 
-  return (
-    <>
-      <DocsNavbar />
-      <div className="flex min-h-screen pt-14">
-        <DocsSidebar
-          isOpen={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-        />
+    return (
+        <div className="min-h-screen bg-surface pt-16">
+            <Navbar docs />
 
-        {/* Main content */}
-        <main className="flex-1 min-w-0">
-          {/* Mobile menu button */}
-          <div className="sticky top-14 z-30 bg-background/80 backdrop-blur-sm border-b border-border/30 px-4 py-3 lg:hidden">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-white"
-            >
-              <Menu className="w-5 h-5" />
-              Menu
-            </button>
-          </div>
-
-          <div className="flex flex-col lg:flex-row min-h-[calc(100vh-3.5rem)]">
-            {/* Content Area - Centered */}
-            <div className="flex-1 flex justify-center px-6 py-12">
-              <div className="w-full max-w-6xl min-w-0">
-                <Outlet />
-                <DocsPagination />
-              </div>
+            <div className="sticky top-16 z-40 border-b border-white/[0.06] bg-surface/95 backdrop-blur-md lg:hidden">
+                {searching ? (
+                    <div className="flex h-14 items-center gap-2 px-4 sm:px-6">
+                        <div className="flex-1">
+                            <DocsSearch autoFocus onDone={() => setSearching(false)} />
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setSearching(false)}
+                            aria-label="Close search"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl text-white/60 hover:bg-white/[0.05] hover:text-white"
+                        >
+                            <X className="h-5 w-5" />
+                        </button>
+                    </div>
+                ) : (
+                    <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
+                        <button type="button" onClick={() => setSidebarOpen(true)} className="flex min-w-0 items-center gap-2.5 text-[15px] text-white/60 hover:text-white">
+                            <PanelLeftOpen className="h-5 w-5 shrink-0" />
+                            <span className="truncate">
+                                <span className="text-white/40">Docs</span>
+                                {current && current.href !== "/docs" && <span className="text-white/85"> / {current.title}</span>}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setSearching(true)}
+                            aria-label="Search the docs"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 hover:bg-white/[0.05] hover:text-white"
+                        >
+                            <Search className="h-5 w-5" />
+                        </button>
+                    </div>
+                )}
             </div>
 
-            {/* TOC Area - Far Right */}
-            <aside className="hidden xl:block w-80 shrink-0 border-l border-border/10 px-8 py-12 sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto">
-              <TableOfContents key={location.pathname} />
-            </aside>
-          </div>
-        </main>
-      </div>
-    </>
-  );
+            <div className="mx-auto flex max-w-[1440px] gap-10 px-4 sm:px-6 lg:px-8 xl:gap-14">
+                <DocsSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+
+                <main className="min-w-0 flex-1 px-2 pb-24 pt-10 sm:px-4 lg:px-0 lg:pt-14">
+                    <div className="mx-auto max-w-[780px]">
+                        <Outlet />
+                        <DocsPagination />
+                    </div>
+                </main>
+
+                <aside className="no-scrollbar sticky top-16 hidden h-[calc(100vh-4rem)] w-56 shrink-0 overflow-y-auto pb-12 pt-14 xl:block">
+                    <TableOfContents key={location.pathname} />
+                </aside>
+            </div>
+        </div>
+    );
 }

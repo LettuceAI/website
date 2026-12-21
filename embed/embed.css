@@ -1,0 +1,6 @@
+@import "@app/styles/index.css";
+@source "../../mobile-app/apps/ui/src/features/conversations";
+@source "../../mobile-app/apps/ui/src/shared/ui";
+@source "../../mobile-app/apps/ui/src/features/creator";
+@source "../../mobile-app/apps/ui/src/features/library/lorebook-editor";
+@source "./";

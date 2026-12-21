@@ -1,3 +1,4 @@
+import { cloudProviders } from "@/config/providers";
 export const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -101,16 +102,12 @@ export const providerListSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "LettuceAI Supported AI Providers",
-    description:
-        "AI providers supported by LettuceAI including OpenAI, Anthropic, Google Gemini, and more.",
-    numberOfItems: 20,
-    itemListElement: [
-        "OpenAI", "Anthropic", "Google Gemini", "DeepSeek", "Mistral AI",
-        "Groq", "xAI", "OpenRouter", "Moonshot", "Qwen",
-    ].map((name, i) => ({
+    description: "AI providers LettuceAI connects to with your own API key.",
+    numberOfItems: cloudProviders.length,
+    itemListElement: cloudProviders.map((provider, i) => ({
         "@type": "ListItem",
         position: i + 1,
-        name,
+        name: provider.name,
     })),
 };
 

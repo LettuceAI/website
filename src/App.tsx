@@ -134,7 +134,9 @@ export function AppContent() {
             zIndex: 9999,
             pointerEvents: "none",
           }}
-          snowflakeCount={150}
+          snowflakeCount={60}
+          radius={[0.5, 2]}
+          color="rgba(255, 255, 255, 0.5)"
         />
       )}
       <div className="dark grain min-h-screen bg-background text-foreground">

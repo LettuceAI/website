@@ -1,693 +1,399 @@
-import { SEO } from "@/components/common/SEO";
-import { converterSchema } from "@/config/schemas";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useState, useRef, useCallback } from "react";
-import {
-  Upload,
-  FileDown,
-  AlertTriangle,
-  CheckCircle2,
-  X,
-  Trash2,
-  Loader2,
-} from "lucide-react";
-import {
-  extractCharaFromPng,
-  type PngCharaResult,
-  type PngCharaError,
-} from "@/lib/png-parser";
-import { convertCharaToUEC, type ConvertResult } from "@/lib/chara-to-uec";
-import {
-  convertUECToChara,
-  type UecToCharaResult,
-} from "@/lib/uec-to-chara";
-import { embedCharaInPng } from "@/lib/png-writer";
+import { ArrowUpRight, Download, Loader2, Upload, X } from "lucide-react";
 import { stringifyUEC } from "unified-entity-card";
+import { PageHeader } from "@/components/common/PageHeader";
+import { SEO } from "@/components/common/SEO";
+import { Band } from "@/components/landing/Band";
+import { converterSchema } from "@/config/schemas";
+import { extractCharaFromPng, type PngCharaError, type PngCharaResult } from "@/lib/png-parser";
+import { convertCharaToUEC } from "@/lib/chara-to-uec";
+import { convertUECToChara } from "@/lib/uec-to-chara";
+import { embedCharaInPng } from "@/lib/png-writer";
+import { cn } from "@/lib/utils";
+import { More } from "@/components/landing/More";
 
-/* ── Types ─────────────────────────────────────────────── */
 
-type OutputFormat = "uec" | "chara_v2" | "chara_v3" | "png_v2" | "png_v3";
-type FileStatus = "pending" | "parsing" | "ready" | "converting" | "done" | "error";
-type SourceType = "png_chara" | "uec";
+type CardVersion = "v2" | "v3";
+type CardFile = "png" | "json";
 
-interface FileEntry {
-  id: string;
-  file: File;
-  sourceType: SourceType | null;
-  status: FileStatus;
-  // PNG chara → UEC path
-  parsedChara: PngCharaResult | null;
-  convertedUec: ConvertResult | null;
-  // UEC → chara path
-  parsedUec: Record<string, unknown> | null;
-  convertedChara: UecToCharaResult | null;
-  // Shared
-  parseError: string | null;
-  convertError: string | null;
+type Entry =
+    | { id: string; file: File; state: "reading" }
+    | { id: string; file: File; state: "failed"; error: string }
+    | { id: string; file: File; state: "card"; card: PngCharaResult }
+    | { id: string; file: File; state: "uec"; uec: Record<string, unknown> };
+
+type Output = { ok: true; blob: Blob; fileName: string; warnings: string[] } | { ok: false; error: string };
+
+function safeName(name: string) {
+    return (
+        name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "") || "character"
+    );
 }
 
-const OUTPUT_OPTIONS: { value: OutputFormat; label: string; from: SourceType }[] = [
-  { value: "uec", label: "UEC v2 (.uec)", from: "png_chara" },
-  { value: "chara_v2", label: "Chara Card v2 (JSON)", from: "uec" },
-  { value: "chara_v3", label: "Chara Card v3 (JSON)", from: "uec" },
-  { value: "png_v2", label: "Chara Card v2 (PNG)", from: "uec" },
-  { value: "png_v3", label: "Chara Card v3 (PNG)", from: "uec" },
-];
-
-function getAvailableOutputs(sourceType: SourceType): typeof OUTPUT_OPTIONS {
-  return OUTPUT_OPTIONS.filter((o) => o.from === sourceType);
+function saveBlob(blob: Blob, fileName: string) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
 }
 
-function getDefaultOutput(sourceType: SourceType): OutputFormat {
-  return sourceType === "png_chara" ? "uec" : "chara_v2";
+function buildOutput(entry: Entry, version: CardVersion, kind: CardFile): Output | null {
+    if (entry.state === "card") {
+        const result = convertCharaToUEC(entry.card.data, entry.card.imageDataUrl);
+        if (!result.ok) return { ok: false, error: result.error };
+        return {
+            ok: true,
+            blob: new Blob([stringifyUEC(result.uec)], { type: "application/json" }),
+            fileName: `${safeName(result.uec.payload.name)}.uec`,
+            warnings: result.warnings,
+        };
+    }
+    if (entry.state === "uec") {
+        const result = convertUECToChara(entry.uec, version);
+        if (!result.ok) return { ok: false, error: result.error };
+        const json = JSON.stringify(result.charaCard, null, 2);
+        const name = safeName(result.charaCard.data.name);
+        return kind === "png"
+            ? { ok: true, blob: embedCharaInPng(json, result.avatarDataUrl), fileName: `${name}.png`, warnings: result.warnings }
+            : { ok: true, blob: new Blob([json], { type: "application/json" }), fileName: `${name}.json`, warnings: result.warnings };
+    }
+    return null;
 }
 
-/* ── Preview helper ────────────────────────────────────── */
-
-function getPreview(entry: FileEntry) {
-  if (entry.sourceType === "png_chara" && entry.parsedChara?.ok) {
-    const d = entry.parsedChara.data;
-    const data =
-      d.data && typeof d.data === "object"
-        ? (d.data as Record<string, unknown>)
-        : d;
-    return {
-      name: (data.name as string) || "Unknown",
-      description: (data.description as string) || "",
-      creator: (data.creator as string) || null,
-      spec: entry.parsedChara.spec.replace("chara_card_", ""),
-      imageUrl: entry.parsedChara.imageDataUrl,
-    };
-  }
-
-  if (entry.sourceType === "uec" && entry.parsedUec) {
-    const payload = entry.parsedUec.payload as Record<string, unknown> | undefined;
-    const version = (entry.parsedUec.schema as Record<string, unknown>)?.version || "?";
-    return {
-      name: (payload?.name as string) || (payload?.title as string) || "Unknown",
-      description: (payload?.description as string) || "",
-      creator: (payload?.creator as string) || null,
-      spec: `UEC v${version}`,
-      imageUrl: null as string | null,
-    };
-  }
-
-  return null;
+function describe(entry: Entry) {
+    if (entry.state === "card") {
+        const raw = entry.card.data;
+        const data = raw.data && typeof raw.data === "object" ? (raw.data as Record<string, unknown>) : raw;
+        return {
+            name: (data.name as string) || entry.file.name,
+            creator: (data.creator as string) || null,
+            from: `Character card ${entry.card.spec.replace("chara_card_", "")}`,
+            image: entry.card.imageDataUrl,
+        };
+    }
+    if (entry.state === "uec") {
+        const payload = entry.uec.payload as Record<string, unknown> | undefined;
+        const version = (entry.uec.schema as Record<string, unknown>)?.version ?? "?";
+        return {
+            name: (payload?.name as string) || (payload?.title as string) || entry.file.name,
+            creator: (payload?.creator as string) || null,
+            from: `LettuceAI file, UEC v${version}`,
+            image: null,
+        };
+    }
+    return { name: entry.file.name, creator: null, from: null, image: null };
 }
 
-/* ── Component ─────────────────────────────────────────── */
+async function readEntry(file: File): Promise<Entry> {
+    const id = crypto.randomUUID();
+    const ext = file.name.split(".").pop()?.toLowerCase();
+    if (ext === "uec" || ext === "json") {
+        try {
+            const parsed = JSON.parse(await file.text());
+            if (!parsed.schema || typeof parsed.schema !== "object" || parsed.schema.name !== "UEC") {
+                return { id, file, state: "failed", error: "This is not a LettuceAI (UEC) file." };
+            }
+            if (parsed.kind !== "character") {
+                return { id, file, state: "failed", error: `Only characters can be converted. This file holds a ${parsed.kind}.` };
+            }
+            return { id, file, state: "uec", uec: parsed };
+        } catch {
+            return { id, file, state: "failed", error: "The file could not be read as JSON." };
+        }
+    }
+    const result = await extractCharaFromPng(file);
+    if (!result.ok) return { id, file, state: "failed", error: (result as PngCharaError).error };
+    return { id, file, state: "card", card: result };
+}
+
+function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
+    return (
+        <div className="inline-flex rounded-lg bg-surface p-1">
+            {options.map((option) => (
+                <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => onChange(option.value)}
+                    className={cn(
+                        "rounded-md px-4 py-1.5 text-sm font-medium transition-colors",
+                        value === option.value ? "bg-surface-hover text-white" : "text-white/60 hover:text-white",
+                    )}
+                >
+                    {option.label}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function Row({ entry, output, onRemove }: { entry: Entry; output: Output | null; onRemove: () => void }) {
+    const [showNotes, setShowNotes] = useState(false);
+    const info = describe(entry);
+    const error = entry.state === "failed" ? entry.error : output && !output.ok ? output.error : null;
+    const warnings = output?.ok ? [...new Set(output.warnings)] : [];
+
+    return (
+        <li className="border-b border-white/[0.07] py-4 last:border-b-0">
+            <div className="flex items-center gap-4">
+                {info.image ? (
+                    <img src={info.image} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                ) : (
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-lg font-semibold text-white/50">
+                        {info.name.charAt(0).toUpperCase()}
+                    </span>
+                )}
+                <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-white">{info.name}</p>
+                    <p className="mt-0.5 truncate text-sm text-white/45">
+                        {entry.state === "reading" ? "Reading…" : error ? <span className="text-red-300">{error}</span> : [info.from, info.creator && `by ${info.creator}`].filter(Boolean).join(", ")}
+                    </p>
+                </div>
+                {entry.state === "reading" && <Loader2 className="h-4 w-4 animate-spin text-white/40" />}
+                {output?.ok && (
+                    <button
+                        type="button"
+                        onClick={() => saveBlob(output.blob, output.fileName)}
+                        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-surface-hover px-4 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+                    >
+                        <Download className="h-4 w-4" />
+                        <span className="hidden sm:inline">{output.fileName.slice(output.fileName.lastIndexOf("."))}</span>
+                    </button>
+                )}
+                <button type="button" onClick={onRemove} aria-label={`Remove ${info.name}`} className="shrink-0 rounded-lg p-2 text-white/35 transition-colors hover:text-white/80">
+                    <X className="h-4 w-4" />
+                </button>
+            </div>
+            {warnings.length > 0 && (
+                <div className="ml-16 mt-2">
+                    <button type="button" onClick={() => setShowNotes(!showNotes)} className="text-sm text-amber-300/80 hover:text-amber-200">
+                        {warnings.length} {warnings.length === 1 ? "thing does" : "things do"} not carry over exactly
+                    </button>
+                    {showNotes && (
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-white/65 marker:text-white/25">
+                            {warnings.map((warning) => (
+                                <li key={warning}>{warning}</li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
+        </li>
+    );
+}
+
+function Converter() {
+    const [entries, setEntries] = useState<Entry[]>([]);
+    const [version, setVersion] = useState<CardVersion>("v2");
+    const [kind, setKind] = useState<CardFile>("png");
+    const [dragging, setDragging] = useState(false);
+    const input = useRef<HTMLInputElement>(null);
+
+    const add = useCallback((list: FileList | File[]) => {
+        const files = Array.from(list).filter((file) => {
+            const ext = file.name.split(".").pop()?.toLowerCase();
+            return file.type.startsWith("image/png") || ext === "png" || ext === "uec" || ext === "json";
+        });
+        const pending: Entry[] = files.map((file) => ({ id: crypto.randomUUID(), file, state: "reading" }));
+        setEntries((prev) => [...prev, ...pending]);
+        pending.forEach(async (placeholder) => {
+            const entry = await readEntry(placeholder.file);
+            setEntries((prev) => prev.map((item) => (item.id === placeholder.id ? { ...entry, id: placeholder.id } : item)));
+        });
+    }, []);
+
+    const outputs = useMemo(() => new Map(entries.map((entry) => [entry.id, buildOutput(entry, version, kind)])), [entries, version, kind]);
+    const ready = entries.filter((entry) => outputs.get(entry.id)?.ok);
+    const hasUec = entries.some((entry) => entry.state === "uec");
+
+    return (
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
+            <div>
+                <div
+                    onDragOver={(event) => {
+                        event.preventDefault();
+                        setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={(event) => {
+                        event.preventDefault();
+                        setDragging(false);
+                        if (event.dataTransfer.files.length > 0) add(event.dataTransfer.files);
+                    }}
+                    onClick={() => input.current?.click()}
+                    className={cn(
+                        "flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed text-center transition-colors",
+                        dragging ? "border-primary/60 bg-primary/[0.08]" : "border-white/20 bg-surface-card hover:bg-surface-hover",
+                        entries.length > 0 ? "px-6 py-8" : "h-full px-6 py-16 sm:py-24",
+                    )}
+                >
+                    <Upload className={cn("h-6 w-6", dragging ? "text-primary" : "text-white/50")} />
+                    <p className="mt-4 text-lg font-semibold text-white">{entries.length > 0 ? "Add more files" : "Drop character files here"}</p>
+                    <p className="mt-1 text-[15px] text-white/50">PNG character cards, .uec or .json. Several at once is fine.</p>
+                    <span className="mt-5 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white">Choose files</span>
+                    <input
+                        ref={input}
+                        type="file"
+                        accept="image/png,.png,.uec,.json"
+                        multiple
+                        className="hidden"
+                        onChange={(event) => {
+                            if (event.target.files?.length) add(event.target.files);
+                            event.target.value = "";
+                        }}
+                    />
+                </div>
+
+                <AnimatePresence initial={false}>
+                    {entries.length > 0 && (
+                        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-8">
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+                                <p className="text-[15px] text-white/60">
+                                    {entries.length} {entries.length === 1 ? "file" : "files"}
+                                    {ready.length > 0 && ready.length < entries.length && `, ${ready.length} ready`}
+                                </p>
+                                <div className="flex items-center gap-2">
+                                    <button type="button" onClick={() => setEntries([])} className="h-10 rounded-xl px-4 text-sm font-medium text-white/50 transition-colors hover:text-white">
+                                        Clear
+                                    </button>
+                                    {ready.length > 1 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                ready.forEach((entry) => {
+                                                    const output = outputs.get(entry.id);
+                                                    if (output?.ok) saveBlob(output.blob, output.fileName);
+                                                })
+                                            }
+                                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary/85"
+                                        >
+                                            <Download className="h-4 w-4" />
+                                            Download all
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                            <ul>
+                                {entries.map((entry) => (
+                                    <Row key={entry.id} entry={entry} output={outputs.get(entry.id) ?? null} onRemove={() => setEntries((prev) => prev.filter((item) => item.id !== entry.id))} />
+                                ))}
+                            </ul>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+
+            <aside className="space-y-8 rounded-2xl bg-surface-card p-6 sm:p-8">
+                <div>
+                    <h2 className="text-xl font-semibold text-white">PNG card to LettuceAI</h2>
+                    <p className="mt-2 leading-relaxed text-white/65">
+                        A character card becomes a .uec file you can import in the app. The picture comes along as the avatar.
+                    </p>
+                </div>
+                <div className={cn("border-t border-white/10 pt-8 transition-opacity", entries.length > 0 && !hasUec && "opacity-50")}>
+                    <h2 className="text-xl font-semibold text-white">LettuceAI to card</h2>
+                    <p className="mt-2 leading-relaxed text-white/65">A .uec file becomes a character card for other apps.</p>
+                    <div className="mt-5 space-y-4">
+                        <Setting label="Save as">
+                            <Segmented
+                                value={kind}
+                                onChange={setKind}
+                                options={[
+                                    { value: "png", label: "PNG image" },
+                                    { value: "json", label: "JSON" },
+                                ]}
+                            />
+                        </Setting>
+                        <Setting label="Card version">
+                            <Segmented
+                                value={version}
+                                onChange={setVersion}
+                                options={[
+                                    { value: "v2", label: "v2" },
+                                    { value: "v3", label: "v3" },
+                                ]}
+                            />
+                        </Setting>
+                    </div>
+                    <p className="mt-4 text-[15px] leading-relaxed text-white/55">v2 is read almost everywhere. Pick v3 if the app you use supports it.</p>
+                </div>
+                <p className="border-t border-white/10 pt-8 text-[15px] leading-relaxed text-white/65">
+                    Your files are converted in this browser tab. Nothing is uploaded.
+                </p>
+            </aside>
+        </div>
+    );
+}
+
+function Setting({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[15px] text-white/70">{label}</span>
+            {children}
+        </div>
+    );
+}
 
 export function ConvertPage() {
-  const [files, setFiles] = useState<FileEntry[]>([]);
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>("uec");
-  const [dragOver, setDragOver] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+    return (
+        <>
+            <SEO
+                title="Convert character cards"
+                description="Convert PNG character cards (Chara Card v2 and v3) to LettuceAI's UEC format, or UEC back to a character card. Runs in your browser, nothing is uploaded."
+                path="/convert"
+                jsonLd={converterSchema}
+            />
+            <main className="bg-surface">
+                <section className="mx-auto max-w-[1280px] px-6 pb-14 pt-32 sm:px-10 sm:pb-20 sm:pt-40">
+                    <PageHeader
+                        title="Convert character cards"
+                        lead="Bring a PNG character card into LettuceAI, or take one of your characters to another app. Drop the files below and download the result."
+                    />
+                    <div className="mt-14">
+                        <Converter />
+                    </div>
+                </section>
 
-  const updateFile = useCallback(
-    (id: string, update: Partial<FileEntry>) =>
-      setFiles((prev) =>
-        prev.map((f) => (f.id === id ? { ...f, ...update } : f)),
-      ),
-    [],
-  );
-
-  const parseFile = useCallback(
-    async (entry: FileEntry) => {
-      updateFile(entry.id, { status: "parsing" });
-
-      const ext = entry.file.name.split(".").pop()?.toLowerCase();
-
-      if (ext === "uec" || ext === "json") {
-        // Parse as UEC
-        try {
-          const text = await entry.file.text();
-          const parsed = JSON.parse(text);
-          if (
-            !parsed.schema ||
-            typeof parsed.schema !== "object" ||
-            (parsed.schema as Record<string, unknown>).name !== "UEC"
-          ) {
-            updateFile(entry.id, {
-              status: "error",
-              parseError: "Not a valid UEC file",
-            });
-            return;
-          }
-          if (parsed.kind !== "character") {
-            updateFile(entry.id, {
-              status: "error",
-              parseError: `Only character UECs are supported (got "${parsed.kind}")`,
-            });
-            return;
-          }
-          updateFile(entry.id, {
-            status: "ready",
-            sourceType: "uec",
-            parsedUec: parsed,
-          });
-        } catch {
-          updateFile(entry.id, {
-            status: "error",
-            parseError: "Failed to parse JSON",
-          });
-        }
-        return;
-      }
-
-      // Parse as PNG chara card
-      const result = await extractCharaFromPng(entry.file);
-      if (!result.ok) {
-        updateFile(entry.id, {
-          status: "error",
-          parseError: (result as PngCharaError).error,
-        });
-      } else {
-        updateFile(entry.id, {
-          status: "ready",
-          sourceType: "png_chara",
-          parsedChara: result,
-        });
-      }
-    },
-    [updateFile],
-  );
-
-  const addFiles = useCallback(
-    (fileList: FileList | File[]) => {
-      const newEntries: FileEntry[] = [];
-      let firstSourceType: SourceType | null = null;
-
-      for (const file of Array.from(fileList)) {
-        const ext = file.name.split(".").pop()?.toLowerCase();
-        const isPng =
-          file.type.startsWith("image/png") || ext === "png";
-        const isUec = ext === "uec" || ext === "json";
-        if (!isPng && !isUec) continue;
-
-        if (!firstSourceType) {
-          firstSourceType = isPng ? "png_chara" : "uec";
-        }
-
-        const entry: FileEntry = {
-          id: crypto.randomUUID(),
-          file,
-          sourceType: null,
-          status: "pending",
-          parsedChara: null,
-          convertedUec: null,
-          parsedUec: null,
-          convertedChara: null,
-          parseError: null,
-          convertError: null,
-        };
-        newEntries.push(entry);
-      }
-
-      if (newEntries.length === 0) return;
-
-      setFiles((prev) => [...prev, ...newEntries]);
-
-      // Auto-set output format based on first new file type
-      if (firstSourceType) {
-        setOutputFormat((prev) => {
-          const available = getAvailableOutputs(firstSourceType);
-          if (available.some((o) => o.value === prev)) return prev;
-          return getDefaultOutput(firstSourceType);
-        });
-      }
-
-      for (const entry of newEntries) {
-        parseFile(entry);
-      }
-    },
-    [parseFile],
-  );
-
-  const removeFile = useCallback((id: string) => {
-    setFiles((prev) => prev.filter((f) => f.id !== id));
-  }, []);
-
-  const clearAll = useCallback(() => {
-    setFiles([]);
-    if (inputRef.current) inputRef.current.value = "";
-  }, []);
-
-  const convertOne = useCallback(
-    async (entry: FileEntry) => {
-      updateFile(entry.id, { status: "converting" });
-
-      if (entry.sourceType === "png_chara" && entry.parsedChara?.ok) {
-        const result = convertCharaToUEC(
-          entry.parsedChara.data,
-          entry.parsedChara.imageDataUrl,
-        );
-        if (!result.ok) {
-          updateFile(entry.id, {
-            status: "error",
-            convertError: result.error,
-          });
-        } else {
-          updateFile(entry.id, { status: "done", convertedUec: result });
-        }
-        return;
-      }
-
-      if (entry.sourceType === "uec" && entry.parsedUec) {
-        const targetVersion =
-          outputFormat === "chara_v3" || outputFormat === "png_v3"
-            ? "v3"
-            : "v2";
-        const result = convertUECToChara(entry.parsedUec, targetVersion);
-        if (!result.ok) {
-          updateFile(entry.id, {
-            status: "error",
-            convertError: result.error,
-          });
-        } else {
-          updateFile(entry.id, { status: "done", convertedChara: result });
-        }
-        return;
-      }
-
-      updateFile(entry.id, {
-        status: "error",
-        convertError: "Cannot convert this file",
-      });
-    },
-    [updateFile, outputFormat],
-  );
-
-  const convertAll = useCallback(async () => {
-    const ready = files.filter((f) => f.status === "ready");
-    for (const entry of ready) {
-      await convertOne(entry);
-    }
-  }, [files, convertOne]);
-
-  const downloadOne = useCallback(
-    (entry: FileEntry) => {
-      const safeName = (name: string) =>
-        name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "") || "character";
-
-      if (entry.sourceType === "png_chara" && entry.convertedUec) {
-        const json = stringifyUEC(entry.convertedUec.uec);
-        const blob = new Blob([json], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${safeName(entry.convertedUec.uec.payload.name)}.uec`;
-        a.click();
-        URL.revokeObjectURL(url);
-        return;
-      }
-
-      if (entry.sourceType === "uec" && entry.convertedChara) {
-        const charaJson = JSON.stringify(
-          entry.convertedChara.charaCard,
-          null,
-          2,
-        );
-        const charName = safeName(
-          entry.convertedChara.charaCard.data.name,
-        );
-
-        if (outputFormat === "png_v2" || outputFormat === "png_v3") {
-          const blob = embedCharaInPng(
-            charaJson,
-            entry.convertedChara.avatarDataUrl,
-          );
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${charName}.png`;
-          a.click();
-          URL.revokeObjectURL(url);
-        } else {
-          const blob = new Blob([charaJson], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${charName}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-        }
-      }
-    },
-    [outputFormat],
-  );
-
-  const downloadAll = useCallback(() => {
-    const done = files.filter((f) => f.status === "done");
-    for (const entry of done) {
-      downloadOne(entry);
-    }
-  }, [files, downloadOne]);
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragOver(false);
-      if (e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
-    },
-    [addFiles],
-  );
-
-  const readyCount = files.filter((f) => f.status === "ready").length;
-  const doneCount = files.filter((f) => f.status === "done").length;
-  const errorCount = files.filter((f) => f.status === "error").length;
-
-  // Determine which source types are present
-  const sourceTypes = new Set(
-    files.filter((f) => f.sourceType).map((f) => f.sourceType!),
-  );
-  const availableOutputs =
-    sourceTypes.size === 1
-      ? getAvailableOutputs([...sourceTypes][0])
-      : OUTPUT_OPTIONS;
-
-  const warnings = files
-    .filter((f) => f.status === "done")
-    .flatMap((f) => {
-      if (f.convertedUec?.warnings.length) return f.convertedUec.warnings;
-      if (f.convertedChara?.warnings.length) return f.convertedChara.warnings;
-      return [];
-    });
-
-  return (
-    <>
-      <SEO
-        title="Convert"
-        description="Convert between PNG character cards (Chara Card v2/v3) and UEC format."
-        path="/convert"
-        jsonLd={converterSchema}
-      />
-      <main className="min-h-screen bg-[#050505]">
-        <div className="max-w-3xl mx-auto px-6 sm:px-10 pt-28 sm:pt-36 pb-20">
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="mb-8"
-          >
-            <h1 className="text-2xl font-bold text-white tracking-tight mb-2">
-              Character Card Converter
-            </h1>
-            <p className="text-[14px] text-white/50">
-              PNG character cards (v2/v3) to UEC, or UEC to Chara Card.
-              Everything runs in your browser.
-            </p>
-          </motion.div>
-
-          {/* Output format selector */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.03 }}
-            className="mb-6 rounded-lg border border-white/[0.08] bg-white/[0.02] px-4 py-3.5"
-          >
-            <span className="text-[11px] text-white/40 uppercase tracking-wider font-medium block mb-2.5">
-              Output format
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {availableOutputs.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setOutputFormat(opt.value)}
-                  className={`px-3.5 py-1.5 rounded-md text-[13px] border transition-colors ${
-                    outputFormat === opt.value
-                      ? "border-primary/50 bg-primary/[0.12] text-primary font-semibold"
-                      : "border-white/[0.12] text-white/60 hover:text-white/80 hover:border-white/[0.22] bg-white/[0.02]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Drop zone */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.05 }}
-          >
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragOver(true);
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={handleDrop}
-              onClick={() => inputRef.current?.click()}
-              className={`cursor-pointer rounded-lg border-2 border-dashed transition-colors ${
-                dragOver
-                  ? "border-primary/60 bg-primary/[0.06]"
-                  : "border-white/[0.15] hover:border-white/[0.25]"
-              } ${files.length > 0 ? "py-5" : "py-12"}`}
-            >
-              <div className="flex flex-col items-center gap-1.5">
-                <Upload
-                  className={`w-5 h-5 ${dragOver ? "text-primary" : "text-white/40"}`}
-                />
-                <p className="text-[13px] text-white/55">
-                  {files.length > 0
-                    ? "Drop more files or click to add"
-                    : "Drop .png or .uec files here, or click to browse"}
-                </p>
-              </div>
-              <input
-                ref={inputRef}
-                type="file"
-                accept="image/png,.png,.uec,.json"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  if (e.target.files?.length) addFiles(e.target.files);
-                  e.target.value = "";
-                }}
-              />
-            </div>
-          </motion.div>
-
-          {/* File list */}
-          {files.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.2 }}
-              className="mt-5"
-            >
-              {/* Toolbar */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3 text-[12px] text-white/45">
-                  <span>
-                    {files.length} file{files.length !== 1 ? "s" : ""}
-                  </span>
-                  {readyCount > 0 && (
-                    <span className="text-primary/80">
-                      {readyCount} ready
-                    </span>
-                  )}
-                  {doneCount > 0 && (
-                    <span className="text-green-400/80">
-                      {doneCount} converted
-                    </span>
-                  )}
-                  {errorCount > 0 && (
-                    <span className="text-red-400/80">
-                      {errorCount} failed
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  {readyCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={convertAll}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-black text-[12px] font-semibold hover:bg-primary/90 transition-colors"
-                    >
-                      Convert{readyCount > 1 ? ` all (${readyCount})` : ""}
-                    </button>
-                  )}
-                  {doneCount > 1 && (
-                    <button
-                      type="button"
-                      onClick={downloadAll}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-white/[0.12] text-[12px] text-white/60 hover:text-white/80 transition-colors"
-                    >
-                      <FileDown className="w-3 h-3" />
-                      Download all
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={clearAll}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] text-white/40 hover:text-white/60 transition-colors"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    Clear
-                  </button>
-                </div>
-              </div>
-
-              {/* Rows */}
-              <div className="rounded-lg border border-white/[0.10] overflow-hidden divide-y divide-white/[0.07]">
-                <AnimatePresence initial={false}>
-                  {files.map((entry) => {
-                    const preview = getPreview(entry);
-                    return (
-                      <motion.div
-                        key={entry.id}
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.15 }}
-                        className="overflow-hidden"
-                      >
-                        <div className="flex items-center gap-4 px-4 py-3 bg-white/[0.015]">
-                          {/* Thumbnail */}
-                          {preview?.imageUrl ? (
-                            <img
-                              src={preview.imageUrl}
-                              alt=""
-                              className="w-10 h-10 rounded-md object-cover border border-white/[0.06] shrink-0"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-md bg-white/[0.04] border border-white/[0.08] shrink-0 flex items-center justify-center text-[10px] text-white/30 font-mono">
-                              {entry.sourceType === "uec" ? "UEC" : ""}
-                            </div>
-                          )}
-
-                          {/* Info */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <p className="text-[13px] text-white/80 font-medium truncate">
-                                {preview?.name || entry.file.name}
-                              </p>
-                              {preview?.spec && (
-                                <span className="shrink-0 text-[10px] text-primary/70 bg-primary/[0.08] border border-primary/15 px-1.5 py-0.5 rounded font-medium uppercase tracking-wider">
-                                  {preview.spec}
-                                </span>
-                              )}
-                            </div>
-                            {preview?.description && (
-                              <p className="text-[11px] text-white/40 truncate mt-0.5">
-                                {preview.description}
-                              </p>
-                            )}
-                            {entry.parseError && (
-                              <p className="text-[11px] text-red-400/80 mt-0.5">
-                                {entry.parseError}
-                              </p>
-                            )}
-                            {entry.convertError && (
-                              <p className="text-[11px] text-red-400/80 mt-0.5">
-                                {entry.convertError}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Actions */}
-                          <div className="flex items-center gap-2 shrink-0">
-                            {(entry.status === "pending" ||
-                              entry.status === "parsing" ||
-                              entry.status === "converting") && (
-                              <Loader2 className="w-4 h-4 text-white/40 animate-spin" />
-                            )}
-                            {entry.status === "ready" && (
-                              <button
-                                type="button"
-                                onClick={() => convertOne(entry)}
-                                className="px-2.5 py-1 rounded-md bg-primary text-black text-[11px] font-semibold hover:bg-primary/90 transition-colors"
-                              >
-                                Convert
-                              </button>
-                            )}
-                            {entry.status === "done" && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => downloadOne(entry)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-primary/20 text-primary text-[11px] font-medium hover:bg-primary/[0.06] transition-colors"
-                                >
-                                  <FileDown className="w-3 h-3" />
-                                  {outputFormat.startsWith("png")
-                                    ? ".png"
-                                    : outputFormat === "uec"
-                                      ? ".uec"
-                                      : ".json"}
-                                </button>
-                                <CheckCircle2 className="w-4 h-4 text-green-400/70" />
-                              </>
-                            )}
-                            {entry.status === "error" && (
-                              <AlertTriangle className="w-4 h-4 text-red-400/70" />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => removeFile(entry.id)}
-                              className="p-1 text-white/30 hover:text-white/60 transition-colors"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                <Band>
+                    <div className="grid grid-cols-1 gap-x-12 gap-y-10 border-t border-white/10 pt-12 lg:grid-cols-3">
+                        <div>
+                            <h3 className="text-2xl font-bold tracking-tight text-white">What it reads</h3>
+                            <p className="mt-2 leading-relaxed text-white/65">
+                                PNG cards with Chara Card v2 or v3 data inside, the kind most character sites share. And LettuceAI's
+                                own .uec files, version 1 or 2.
+                            </p>
                         </div>
-                      </motion.div>
-                    );
-                  })}
-                </AnimatePresence>
-              </div>
-
-              {/* Conversion notes */}
-              {warnings.length > 0 && (
-                <div className="mt-3 rounded-lg border border-yellow-500/15 bg-yellow-500/[0.03] px-4 py-3">
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <AlertTriangle className="w-3 h-3 text-yellow-500/70" />
-                    <span className="text-[11px] font-medium text-yellow-500/70 uppercase tracking-wider">
-                      Conversion notes
-                    </span>
-                  </div>
-                  <ul className="space-y-1">
-                    {[...new Set(warnings)].map((w, i) => (
-                      <li
-                        key={i}
-                        className="text-[11px] text-white/45 pl-3 relative before:absolute before:left-0 before:top-[6px] before:w-1 before:h-1 before:rounded-full before:bg-white/20"
-                      >
-                        {w}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {/* Footer */}
-          <div className="mt-12 text-[12px] text-white/30 space-y-1">
-            <p>
-              Accepts .png (Chara Card v2/v3) and .uec/.json (UEC v1/v2)
-              files. Outputs UEC v2, Chara Card v2/v3 JSON, or PNG with
-              embedded character data.
-            </p>
-            <p>
-              UEC spec:{" "}
-              <a
-                href="https://github.com/LettuceAI/Unified-Entity-Cards"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-white/40 hover:text-white/60 underline underline-offset-2 transition-colors"
-              >
-                github.com/LettuceAI/Unified-Entity-Cards
-              </a>
-            </p>
-          </div>
-        </div>
-      </main>
-    </>
-  );
+                        <div>
+                            <h3 className="text-2xl font-bold tracking-tight text-white">What it writes</h3>
+                            <p className="mt-2 leading-relaxed text-white/65">
+                                UEC v2 for LettuceAI, or Chara Card v2 and v3 as JSON or as a PNG with the card inside. Anything that has no
+                                place in the other format is listed under the file before you download it.
+                            </p>
+                        </div>
+                        <div>
+                            <h3 className="text-2xl font-bold tracking-tight text-white">You may not need it</h3>
+                            <p className="mt-2 leading-relaxed text-white/65">The app imports PNG cards directly. This page is for moving many cards at once, or going the other way.</p>
+                            <div className="mt-5 flex flex-col gap-3">
+                                <More to="/docs/characters">Importing characters</More>
+                                <a
+                                    href="https://github.com/LettuceAI/Unified-Entity-Cards"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[15px] font-semibold text-white/85 hover:text-white"
+                                >
+                                    The UEC format
+                                    <ArrowUpRight className="h-4 w-4" />
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </Band>
+            </main>
+        </>
+    );
 }

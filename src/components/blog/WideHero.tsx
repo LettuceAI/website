@@ -23,7 +23,7 @@ type Props = {
 
 export function WideHero({ title, excerpt, cover, titleClass, topSlot }: Props) {
   return (
-    <div className="relative w-full h-[82vh] min-h-[560px] max-h-[900px] overflow-hidden bg-[#050505]">
+    <div className="relative w-full h-[82vh] min-h-[560px] max-h-[900px] overflow-hidden bg-surface">
       {cover && (
         <motion.img
           initial={{ opacity: 0, scale: 1.04 }}
@@ -38,14 +38,14 @@ export function WideHero({ title, excerpt, cover, titleClass, topSlot }: Props) 
 
       {/* The image runs under the fixed nav, so the top fade is what keeps the
           nav legible. The bottom one hands the image off to the page. */}
-      <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#050505] via-[#050505]/55 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#050505] via-[#050505]/80 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-surface via-surface/55 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-surface via-surface/80 to-transparent" />
 
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.15 }}
-        className="relative h-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col justify-between pt-28 pb-14 sm:pb-20"
+        className="relative h-full max-w-[960px] mx-auto px-6 sm:px-10 flex flex-col justify-between pt-28 pb-14 sm:pb-20"
       >
         <div>{topSlot}</div>
         <div>

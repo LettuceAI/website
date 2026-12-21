@@ -29,12 +29,12 @@ export function DocSplit({
                 "w-full md:w-5/12 shrink-0",
                 imageContainerClassName
             )}>
-                <div className="relative group overflow-hidden rounded-2xl border border-border/10 bg-zinc-900/50 shadow-2xl aspect-3/4">
+                <div className="relative aspect-3/4 overflow-hidden rounded-2xl bg-surface-card">
                     <img
                         src={imageSrc}
                         alt={imageAlt}
                         className={cn(
-                            "w-full h-full object-cover transition-transform duration-500",
+                            "!m-0 h-full w-full !rounded-none object-cover object-top",
                         )}
                     />
                 </div>

@@ -1,112 +1,74 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
 import { SEO } from "@/components/common/SEO";
-import { motion } from "framer-motion";
-import { ExternalLink, Key, Zap, Shield } from "lucide-react";
-import { images } from "@/config/images";
 import { providerListSchema } from "@/config/schemas";
+import { cloudProviders, customProviders, imageProviders, localProviders, type Provider } from "@/config/providers";
+import { Band } from "@/components/landing/Band";
+import { PageHeader } from "@/components/common/PageHeader";
 
-const providers = [
-    {
-        name: "OpenAI",
-        logo: images.providers.openai,
-        description: "GPT-4o, o1, and more cutting-edge models",
-        docUrl: "https://platform.openai.com/docs",
-    },
-    {
-        name: "Anthropic",
-        logo: images.providers.anthropic,
-        description: "Claude 3.5 Sonnet, Opus, and Haiku",
-        docUrl: "https://docs.anthropic.com",
-    },
-    {
-        name: "Google Gemini",
-        logo: images.providers.gemini,
-        description: "Gemini Pro, Flash, and Ultra models",
-        docUrl: "https://ai.google.dev/docs",
-    },
-    {
-        name: "DeepSeek",
-        logo: images.providers.deepseek,
-        description: "DeepSeek V3 and reasoning models",
-        docUrl: "https://platform.deepseek.com/docs",
-    },
-    {
-        name: "Mistral AI",
-        logo: images.providers.mistral,
-        description: "Mistral Large, Medium, and open models",
-        docUrl: "https://docs.mistral.ai",
-    },
-    {
-        name: "Groq",
-        logo: images.providers.groq,
-        description: "Ultra-fast LPU inference for Llama and Mixtral",
-        docUrl: "https://console.groq.com/docs",
-    },
-    {
-        name: "xAI",
-        logo: images.providers.xai,
-        description: "Grok-2 and Grok-2 Mini",
-        docUrl: "https://docs.x.ai",
-    },
-    {
-        name: "OpenRouter",
-        logo: images.providers.openrouter,
-        description: "Access 100+ models through one API",
-        docUrl: "https://openrouter.ai/docs",
-    },
-    {
-        name: "Moonshot",
-        logo: images.providers.moonshot,
-        description: "Kimi and long-context models",
-        docUrl: "https://platform.moonshot.cn/docs",
-    },
-    {
-        name: "Qwen",
-        logo: images.providers.qwen,
-        description: "Alibaba's Qwen series models",
-        docUrl: "https://help.aliyun.com/zh/dashscope",
-    },
-    {
-        name: "Anannas AI",
-        logo: images.providers.ananas,
-        description: "Affordable AI model access",
-        docUrl: "https://anannas.ai",
-    },
-    {
-        name: "Zai",
-        logo: images.providers.zai,
-        description: "Fast inference API",
-        docUrl: "#",
-    },
-    {
-        name: "Featherless",
-        logo: images.providers.featherless,
-        description: "Lightweight model hosting",
-        docUrl: "https://featherless.ai",
-    },
-    {
-        name: "NanoGPT",
-        logo: images.providers.nanogpt,
-        description: "Pay-per-token API access",
-        docUrl: "https://nano-gpt.com",
-    },
+function ProviderLink({ provider, children, className }: { provider: Provider; children: ReactNode; className: string }) {
+    if (provider.url.startsWith("/")) {
+        return (
+            <Link to={provider.url} className={className}>
+                {children}
+            </Link>
+        );
+    }
+    return (
+        <a href={provider.url} target="_blank" rel="noopener noreferrer" className={className}>
+            {children}
+        </a>
+    );
+}
+
+function CloudCard({ provider }: { provider: Provider }) {
+    return (
+        <ProviderLink provider={provider} className="flex items-center gap-5 rounded-lg bg-surface-card p-5 transition-colors hover:bg-surface-hover sm:min-h-44 sm:flex-col sm:items-start sm:gap-0 sm:p-6">
+            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center text-[28px] font-bold leading-8 text-white/90 sm:w-28">
+                {provider.logo ? <img src={provider.logo} alt="" loading="lazy" className="h-full w-full object-contain object-left opacity-90 brightness-0 invert" /> : provider.name.charAt(0)}
+            </span>
+            <span className="sm:mt-auto sm:pt-6">
+                <span className="block text-lg font-semibold text-white">{provider.name}</span>
+                <span className="mt-0.5 block text-[15px] leading-snug text-white/60">{provider.body}</span>
+            </span>
+        </ProviderLink>
+    );
+}
+
+function Group({ title, body, providers }: { title: string; body: string; providers: Provider[] }) {
+    return (
+        <div className="grid gap-x-16 gap-y-6 border-t border-white/10 py-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+            <div>
+                <h3 className="text-2xl font-bold tracking-tight text-white">{title}</h3>
+                <p className="mt-2 max-w-sm leading-relaxed text-white/65">{body}</p>
+            </div>
+            <ul className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+                {providers.map((provider) => (
+                    <li key={provider.name}>
+                        <ProviderLink provider={provider} className="group block">
+                            <span className="inline-flex items-center gap-0.5 text-lg font-semibold text-white">
+                                {provider.name}
+                                <ChevronRight strokeWidth={2.75} className="mt-0.5 h-4 w-4 text-white/40 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                            </span>
+                            <span className="mt-1 block leading-snug text-white/60">{provider.body}</span>
+                        </ProviderLink>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+const steps = [
+    { title: "Get a key", body: "Sign in to the provider and create an API key on its website." },
+    { title: "Add it to LettuceAI", body: "Open Settings, then Providers, and paste the key. It is kept on your device, not on any server of ours." },
+    { title: "Pick a model", body: "Choose a model for each character or chat, and switch whenever you like. Your history stays where it is." },
 ];
 
-const benefits = [
-    {
-        icon: Key,
-        title: "Bring Your Own Keys",
-        description: "Use your existing API keys. No middleman, no markup.",
-    },
-    {
-        icon: Zap,
-        title: "Instant Switching",
-        description: "Switch between providers mid-conversation seamlessly.",
-    },
-    {
-        icon: Shield,
-        title: "Direct Connection",
-        description: "Your requests go directly to providers. We never see your data.",
-    },
+const guides = [
+    { title: "How to get an API key", href: "/docs/api-keys" },
+    { title: "Provider settings in detail", href: "/docs/providers" },
 ];
 
 export function ProvidersPage() {
@@ -114,120 +76,51 @@ export function ProvidersPage() {
         <>
             <SEO
                 title="Providers"
-                description="Connect LettuceAI with 20+ AI providers — OpenAI, Anthropic, Google Gemini, DeepSeek, Mistral, Groq, and more."
+                description="LettuceAI works with 20 AI providers including OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter and Mistral, plus local models through llama.cpp, Ollama and LM Studio."
                 path="/providers"
                 jsonLd={providerListSchema}
             />
-            <main className="min-h-screen bg-[#050505] pt-28 pb-16">
-                <div className="max-w-[1440px] mx-auto px-6 sm:px-10">
-                    {/* Header */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5 }}
-                        className="mb-14"
-                    >
-                        <div className="flex items-center gap-3 mb-6">
-                            <div className="w-8 h-px bg-primary/40" />
-                            <span className="text-primary text-[11px] font-semibold uppercase tracking-[0.2em]">
-                                Providers
-                            </span>
-                        </div>
-                        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight mb-4">
-                            20+ AI providers,{" "}
-                            <span className="font-display italic text-primary">
-                                your keys
-                            </span>
-                        </h1>
-                        <p className="text-[15px] text-white/35 leading-[1.7] max-w-xl">
-                            Connect to any provider using your own API keys.
-                            Switch models anytime without losing context. No middleman, no markup.
-                        </p>
-                    </motion.div>
-
-                    {/* Benefits */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5, delay: 0.1 }}
-                        className="grid sm:grid-cols-3 gap-4 mb-14"
-                    >
-                        {benefits.map((benefit) => (
-                            <div
-                                key={benefit.title}
-                                className="group p-5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-white/[0.12] transition-colors"
-                            >
-                                <benefit.icon className="w-5 h-5 text-primary/70 mb-3" />
-                                <h3 className="text-[14px] font-semibold text-white mb-1.5">
-                                    {benefit.title}
-                                </h3>
-                                <p className="text-[13px] text-white/30 leading-relaxed">
-                                    {benefit.description}
-                                </p>
-                            </div>
+            <main className="bg-surface">
+                <section className="mx-auto max-w-[1280px] px-6 pb-14 pt-32 sm:px-10 sm:pb-20 sm:pt-40">
+                    <PageHeader
+                        title="Use the AI you already pay for"
+                        lead={`LettuceAI connects to ${cloudProviders.length} cloud providers with your own key, runs models on your own computer, and talks to any server that speaks the OpenAI or Anthropic API. Your messages go from your device to the provider you chose, and you pay them directly, at their price.`}
+                    />
+                    <div className="mt-14 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                        {cloudProviders.map((provider) => (
+                            <CloudCard key={provider.name} provider={provider} />
                         ))}
-                    </motion.div>
+                    </div>
+                </section>
 
-                    {/* Providers Grid */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.5, delay: 0.2 }}
-                        className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"
-                    >
-                        {providers.map((provider) => (
-                            <a
-                                key={provider.name}
-                                href={provider.docUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="group flex items-center gap-4 p-4 rounded-xl bg-white/[0.01] border border-white/[0.06] hover:border-primary/20 hover:bg-white/[0.03] transition-all"
-                            >
-                                <div className="w-10 h-10 rounded-lg bg-white/[0.04] flex items-center justify-center shrink-0">
-                                    <img
-                                        src={provider.logo}
-                                        alt={provider.name}
-                                        className="w-6 h-6 object-contain brightness-0 invert opacity-50 group-hover:opacity-80 transition-opacity"
-                                    />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <h3 className="text-[13px] font-semibold text-white/80 group-hover:text-white transition-colors">
-                                            {provider.name}
-                                        </h3>
-                                        <ExternalLink className="w-3 h-3 text-white/15 group-hover:text-white/30 transition-colors shrink-0" />
-                                    </div>
-                                    <p className="text-[12px] text-white/25 leading-relaxed mt-0.5 truncate">
-                                        {provider.description}
-                                    </p>
-                                </div>
-                            </a>
-                        ))}
-                    </motion.div>
+                <Band>
+                    <h2 className="mb-12 text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl">Or run it yourself</h2>
+                    <Group title="On your own computer" body="No key, and no internet once the model is downloaded." providers={localProviders} />
+                    <Group title="Images" body="For character portraits and scene illustrations, alongside the image models of the providers above." providers={imageProviders} />
+                    <Group title="Anything else" body="If a service is not listed, it most likely speaks one of these." providers={customProviders} />
+                </Band>
 
-                    {/* Custom Provider Note */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.5, delay: 0.3 }}
-                        className="mt-10 p-6 rounded-xl border border-white/[0.06] bg-white/[0.01]"
-                    >
-                        <div className="flex items-start gap-4">
-                            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                                <Zap className="w-5 h-5 text-primary/60" />
-                            </div>
-                            <div>
-                                <h3 className="text-[14px] font-semibold text-white mb-1">
-                                    Custom Providers
-                                </h3>
-                                <p className="text-[13px] text-white/30 leading-relaxed">
-                                    Any OpenAI-compatible endpoint works with LettuceAI.
-                                    Add your own local models, self-hosted instances, or other API providers.
-                                </p>
-                            </div>
+                <Band>
+                    <div className="rounded-2xl bg-[#ece6d8] p-6 text-[#1d1a14] sm:p-12">
+                        <h2 className="text-3xl font-bold leading-[1.1] tracking-tight sm:text-5xl">Connecting one takes a minute</h2>
+                        <ol className="mt-10 grid gap-x-12 gap-y-8 md:grid-cols-3">
+                            {steps.map((step) => (
+                                <li key={step.title}>
+                                    <p className="text-xl font-semibold">{step.title}</p>
+                                    <p className="mt-2 leading-relaxed text-[#1d1a14]/75">{step.body}</p>
+                                </li>
+                            ))}
+                        </ol>
+                        <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-[15px] font-semibold">
+                            {guides.map((guide) => (
+                                <Link key={guide.href} to={guide.href} className="group inline-flex items-center gap-0.5">
+                                    {guide.title}
+                                    <ChevronRight strokeWidth={2.75} className="mt-px h-4 w-4 transition group-hover:translate-x-0.5" />
+                                </Link>
+                            ))}
                         </div>
-                    </motion.div>
-                </div>
+                    </div>
+                </Band>
             </main>
         </>
     );
