@@ -39,11 +39,12 @@ const cleanedTemplate = template.replace(
 );
 
 /**
- * Extracts document-metadata tags (title, meta, link, ld+json) that React 19
+ * Extracts document-metadata tags (title, meta, link) that React 19
  * rendered inline in the body, and returns them alongside the body with those
  * tags stripped. react-helmet-async@3 in React 19 mode emits these as real JSX
  * elements; React only auto-hoists them when rendering a full document, so
- * with our partial prerender we do the hoisting here.
+ * with our partial prerender we do the hoisting here. ld+json scripts stay in
+ * the body: React does not hoist them, so hydration expects them there.
  */
 function extractHeadTags(body) {
   const extracted = [];
@@ -53,7 +54,6 @@ function extractHeadTags(body) {
     /<title>[\s\S]*?<\/title>/gi,
     /<meta\b[^>]*\/?>/gi,
     /<link\b[^>]*\/?>/gi,
-    /<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi,
   ];
 
   for (const pattern of patterns) {
@@ -122,8 +122,7 @@ const rendered = [];
 for (const route of prerenderRoutes) {
   try {
     const { headContent, appHtml } = await render(route);
-    // React 19 hoists <title>/<meta>/<link> into <head>; ld+json scripts render
-    // inline in the body. Combine both sources.
+    // Combine what React hoisted into <head> with the tags it left in the body.
     const bodyExtraction = extractHeadTags(appHtml);
     const head = [headContent.trim(), bodyExtraction.head].filter(Boolean).join("\n");
     const body = bodyExtraction.body;
