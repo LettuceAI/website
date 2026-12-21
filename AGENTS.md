@@ -222,6 +222,8 @@ Changelog entries are Markdown files in `src/content/changelog`.
 Release API:
 
 - Fetches `https://api.github.com/repos/LettuceAI/app/releases?per_page=40`.
+- Falls back to `public/releases.json`, which `scripts/releases.mjs` refreshes at
+  the start of every build and keeps as it is when GitHub does not answer.
 - Supports `family`: `android` or `desktop`.
 - Supports `channel`: `release` or `dev`.
 - Can target an exact release with `release` query param.

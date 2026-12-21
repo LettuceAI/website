@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 const RELEASES_API_URL =
   "https://api.github.com/repos/LettuceAI/app/releases?per_page=40";
 
+const RELEASES_SNAPSHOT_URL = "/releases.json";
+
 export type ReleaseChannel = "release" | "dev";
 export type ReleaseFamily = "android" | "desktop";
 
@@ -52,6 +54,28 @@ type GitHubRelease = {
   assets: ReleaseAsset[];
   html_url: string;
 };
+
+async function getReleases(url: string): Promise<GitHubRelease[]> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Failed to fetch releases");
+  return response.json();
+}
+
+let pending: Promise<GitHubRelease[]> | null = null;
+
+/**
+ * One request shared by everything on the page. GitHub limits anonymous
+ * requests per address, so the list saved at build time is the fallback.
+ */
+function loadReleases(): Promise<GitHubRelease[]> {
+  pending ??= getReleases(RELEASES_API_URL)
+    .catch(() => getReleases(RELEASES_SNAPSHOT_URL))
+    .catch((error) => {
+      pending = null;
+      throw error;
+    });
+  return pending;
+}
 
 const EMPTY_RELEASE: ReleaseInfo = {
   version: "",
@@ -239,15 +263,7 @@ export function useLatestRelease(options?: {
 
     async function fetchRelease() {
       try {
-        const response = await fetch(RELEASES_API_URL, {
-          headers: { Accept: "application/vnd.github+json" },
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch releases");
-        }
-
-        const releases: GitHubRelease[] = await response.json();
+        const releases = await loadReleases();
         const candidates = releases.filter((entry) => {
           if (entry.draft) return false;
           return channel === "dev" ? entry.prerelease : !entry.prerelease;
