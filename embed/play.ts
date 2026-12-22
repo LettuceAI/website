@@ -52,3 +52,6 @@ export function usePlay(script: (stage: Stage) => Promise<void>, reset: () => vo
     }, [run]);
     return ref;
 }
+
+/** The app theme preset named in `?theme=`; the app's default theme when absent. */
+export const preset = new URLSearchParams(window.location.search).get("theme");

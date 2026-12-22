@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { Composer, useTheme } from "@lettuceai/crisp";
+import { Composer } from "@lettuceai/crisp";
 import type { ParticipantView, TimelineMessage } from "@app/api/generated/bindings";
-import { CHAT_DEFAULTS, ChatAppearanceProvider, themeFromPreferences } from "@app/entities/preferences";
+import { CHAT_DEFAULTS, ChatAppearanceProvider } from "@app/entities/preferences";
 import { ChatHeader } from "@app/features/conversations/components/ChatHeader";
 import { MessageRow } from "@app/features/conversations/components/MessageRow";
 import { ParticipantsBar } from "@app/features/conversations/components/ParticipantsBar";
@@ -34,7 +34,6 @@ function messageOf(line: Line, index: number, at: number): TimelineMessage {
 
 export function Chat({ scene, onStep = noop }: { scene: Scene; onStep?: (arrived: number) => void }) {
     const { t } = useTranslation("conversations");
-    const { setTheme } = useTheme();
     const [store] = useState(() => new GenerationStore());
     const [lines, setLines] = useState<readonly Line[]>(still ? [...scene.before, ...scene.live] : scene.before);
     const [draft, setDraft] = useState("");
@@ -85,7 +84,6 @@ export function Chat({ scene, onStep = noop }: { scene: Scene; onStep?: (arrived
         },
     );
 
-    useEffect(() => setTheme(themeFromPreferences({}, true)), [setTheme]);
     useEffect(() => {
         const root = ref.current;
         if (!root) return;

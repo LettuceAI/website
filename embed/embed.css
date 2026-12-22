@@ -4,3 +4,12 @@
 @source "../../mobile-app/apps/ui/src/features/creator";
 @source "../../mobile-app/apps/ui/src/features/library/lorebook-editor";
 @source "./";
+
+/* The page frames these screens and shows through between their windows; a colour scheme that differs from the frame's would paint it opaque. */
+html {
+    color-scheme: dark !important;
+}
+html,
+body {
+    background: transparent !important;
+}

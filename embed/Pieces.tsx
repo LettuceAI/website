@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
-import { Composer, ListGroup, useTheme } from "@lettuceai/crisp";
+import { Composer, ListGroup } from "@lettuceai/crisp";
 import type { LorebookEntryView } from "@app/api/generated/bindings";
 import type { ApiClient } from "@app/api/client";
-import { CHAT_DEFAULTS, ChatAppearanceProvider, themeFromPreferences } from "@app/entities/preferences";
+import { CHAT_DEFAULTS, ChatAppearanceProvider } from "@app/entities/preferences";
 import { BondTile, Feelings } from "@app/features/conversations/companion/presentation";
 import { MemoryRow } from "@app/features/conversations/memory/MemoryItems";
 import { ReplySteps, Turn } from "@app/features/creator/CreatorChat";
@@ -17,11 +17,6 @@ import { scenes } from "./scenes";
 
 const noop = () => {};
 const api = {} as ApiClient;
-
-function useAppTheme() {
-    const { setTheme } = useTheme();
-    useEffect(() => setTheme(themeFromPreferences({}, true)), [setTheme]);
-}
 
 /** Tells the page how tall a still list is, so its frame fits it at any width. */
 function useReportedHeight() {
@@ -38,7 +33,6 @@ function useReportedHeight() {
 
 /** The memory list as the app shows it, newest on top. */
 export function MemoryScene() {
-    useAppTheme();
     const ref = useReportedHeight();
     return (
         <div ref={ref} inert className="p-px">
@@ -77,7 +71,6 @@ export function CompanionScene() {
 
 /** The creator as a chat: the request is typed into the composer, then the reply and its tool calls land above it. */
 export function CreatorScene() {
-    useAppTheme();
     const { t } = useTranslation("creator");
     const [draft, setDraft] = useState("");
     const [shown, setShown] = useState(still ? creatorSteps : 0);
@@ -126,7 +119,6 @@ const matches = (entry: LorebookEntryView, text: string) =>
 
 /** A message arrives above the lorebook, and the entries whose keywords it uses come in while the rest wait. */
 export function LorebookScene() {
-    useAppTheme();
     const { t } = useTranslation("lorebook-preview");
     const [step, setStep] = useState(still ? lorebookLines.length - 1 : 0);
     const ref = usePlay(

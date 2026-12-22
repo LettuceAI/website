@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { links } from "@/config/links";
 import { LiveChat } from "./LiveChat";
 import { ProviderStrip } from "./ProviderStrip";
+import { ThemePicker } from "./ThemePicker";
 
 const ease = [0.25, 0.1, 0.25, 1] as const;
 
@@ -60,11 +61,14 @@ export function HeroSection() {
                     />
                 </motion.div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/50">
-                    <span className="inline-flex items-center gap-1.5"><FaAndroid className="h-3.5 w-3.5" /> Android</span>
-                    <span className="inline-flex items-center gap-1.5"><FaWindows className="h-3.5 w-3.5" /> Windows</span>
-                    <span className="inline-flex items-center gap-1.5"><FaApple className="h-3.5 w-3.5" /> macOS</span>
-                    <span className="inline-flex items-center gap-1.5"><FaLinux className="h-3.5 w-3.5" /> Linux</span>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/50">
+                        <span className="inline-flex items-center gap-1.5"><FaAndroid className="h-3.5 w-3.5" /> Android</span>
+                        <span className="inline-flex items-center gap-1.5"><FaWindows className="h-3.5 w-3.5" /> Windows</span>
+                        <span className="inline-flex items-center gap-1.5"><FaApple className="h-3.5 w-3.5" /> macOS</span>
+                        <span className="inline-flex items-center gap-1.5"><FaLinux className="h-3.5 w-3.5" /> Linux</span>
+                    </div>
+                    <ThemePicker />
                 </div>
 
                 <ProviderStrip />

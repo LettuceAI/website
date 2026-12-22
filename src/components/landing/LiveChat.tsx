@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getDemoTheme, useDemoTheme, useDemoThemes } from "@/lib/demo-theme";
 
 interface LiveChatProps {
     scene: "june" | "band" | "tomas" | "memory" | "companion" | "creator" | "lorebook";
@@ -23,6 +24,12 @@ export function LiveChat({ scene, label, eager = false, bare = false, fixed = fa
     const frame = useRef<HTMLIFrameElement>(null);
     const [ready, setReady] = useState(false);
     const [height, setHeight] = useState<number>();
+    const theme = useDemoTheme();
+    const surface = useDemoThemes().find((item) => item.id === theme)?.surface ?? "#161719";
+    const [initialTheme] = useState(getDemoTheme);
+    useEffect(() => {
+        if (ready) frame.current?.contentWindow?.postMessage({ theme }, window.location.origin);
+    }, [ready, theme]);
     useEffect(() => {
         if (!fixed) return;
         const listen = (event: MessageEvent) => {
@@ -33,10 +40,10 @@ export function LiveChat({ scene, label, eager = false, bare = false, fixed = fa
     }, [fixed]);
     return (
         <>
-            <div className={cn(!bare && "overflow-hidden bg-[#050505] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10", className)} style={{ height }}>
+            <div className={cn(!bare && "overflow-hidden shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10", className)} style={{ height, ...(!bare && { background: surface }) }}>
                 <iframe
                     ref={frame}
-                    src={`/embed/index.html?scene=${scene}`}
+                    src={`/embed/index.html?scene=${scene}&theme=${initialTheme}`}
                     title={label}
                     tabIndex={-1}
                     loading={eager ? "eager" : "lazy"}
