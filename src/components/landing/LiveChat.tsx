@@ -10,6 +10,8 @@ interface LiveChatProps {
     bare?: boolean;
     /** A still list: nothing to replay, and the frame takes the height of its content. */
     fixed?: boolean;
+    /** Puts the replay button in the top corner, off a composer at the bottom of the scene. */
+    replayCorner?: "top" | "bottom";
     className?: string;
 }
 
@@ -17,7 +19,7 @@ interface LiveChatProps {
  * A screen drawn by the app's own components, built from `embed/` into `public/embed`.
  * The replay button sits in the corner of the nearest positioned parent.
  */
-export function LiveChat({ scene, label, eager = false, bare = false, fixed = false, className }: LiveChatProps) {
+export function LiveChat({ scene, label, eager = false, bare = false, fixed = false, replayCorner = "bottom", className }: LiveChatProps) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [ready, setReady] = useState(false);
     const [height, setHeight] = useState<number>();
@@ -47,7 +49,10 @@ export function LiveChat({ scene, label, eager = false, bare = false, fixed = fa
                 onClick={() => frame.current?.contentWindow?.postMessage("replay", window.location.origin)}
                 aria-label="Replay"
                 title="Replay"
-                className="absolute bottom-2 right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white/80 transition-colors hover:bg-black/90 hover:text-white"
+                className={cn(
+                    "absolute right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white/80 transition-colors hover:bg-black/90 hover:text-white",
+                    replayCorner === "top" ? "top-3" : "bottom-2",
+                )}
             >
                 <RotateCcw className="h-4 w-4" />
             </button>}

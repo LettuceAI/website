@@ -6,6 +6,8 @@ import { useGitHubStats } from "@/hooks/useGitHubStats";
 import { Band } from "./Band";
 
 const QUOTES = [
+    { text: "My characters have never felt more alive using LettuceAI", name: "ShadowLancaster" },
+    { text: "Using this rather than other apps out there because it give me control", name: "nmslol123" },
     { text: "first day was confusing but after you understand how memory works its actually good", name: "TheObeseBoardroom" },
     { text: "i stopped noticing the app and just talk which is good sign", name: "SleepyBadger" },
     { text: "i was expecting another hype app but its actually usable long term", name: "RuddySetup" },
@@ -32,7 +34,7 @@ export function CommunitySection() {
     return (
         <Band>
             <h2 className="text-center text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl">Built in the open, with the people who use it</h2>
-            <div className="mt-12 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-12 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {QUOTES.map((quote) => (
                     <figure key={quote.name} className="flex flex-col justify-between gap-8 rounded-lg bg-surface-card p-6">
                         <blockquote className="text-lg leading-relaxed text-white/85">{quote.text}</blockquote>

@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import { LiveChat } from "./LiveChat";
 import { More } from "./More";
 
@@ -128,22 +129,95 @@ function Voices() {
     );
 }
 
-function Tool({ title, body, href, more, children }: { title: string; body: string; href: string; more: string; children: ReactNode }) {
+const TOOLS = [
+    {
+        id: "creator",
+        tab: "Creator",
+        title: "Make a character by talking",
+        body: "Describe who you want and answer a few questions. The app writes the character and you change what you like.",
+        href: "/docs/smart-creator",
+        more: "About the creator",
+        scene: "creator",
+        label: "The app writing a bass player from a short description",
+        backdrop: "/images/scenes/hills.webp",
+    },
+    {
+        id: "lorebooks",
+        tab: "Lorebooks",
+        title: "Give the world its rules",
+        body: "Lorebooks hold the places, history and rules of your world, and join the conversation when they come up.",
+        href: "/docs/lorebooks",
+        more: "About lorebooks",
+        scene: "lorebook",
+        label: "Lorebook entries about a hotel coming in as a message mentions them",
+        backdrop: "/images/scenes/woods.webp",
+    },
+] as const;
+
+/** One wide window on a painting, with a tab for each tool it can show. */
+function Tools() {
+    const [current, setCurrent] = useState<(typeof TOOLS)[number]["id"]>("creator");
+    const tool = TOOLS.find((item) => item.id === current) ?? TOOLS[0];
     return (
-        <motion.div {...reveal} className="flex flex-col">
-            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">{title}</h2>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/60 sm:text-lg">{body}</p>
-            <div className="mb-8 mt-5">
-                <More to={href}>{more}</More>
+        <motion.div {...reveal}>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+                <h2 className="max-w-xl text-balance text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl">
+                    The characters, and the world they live in
+                </h2>
+                <div role="tablist" aria-label="Tools" className="inline-flex rounded-full bg-surface-card p-1">
+                    {TOOLS.map((item) => (
+                        <button
+                            key={item.id}
+                            type="button"
+                            role="tab"
+                            id={`tool-tab-${item.id}`}
+                            aria-selected={item.id === current}
+                            aria-controls="tool-panel"
+                            onClick={() => setCurrent(item.id)}
+                            className={cn(
+                                "rounded-full px-4 py-2 text-[15px] font-medium transition-colors",
+                                item.id === current ? "bg-white/10 text-white" : "text-white/55 hover:text-white",
+                            )}
+                        >
+                            {item.tab}
+                        </button>
+                    ))}
+                </div>
             </div>
-            {children}
+            <div id="tool-panel" role="tabpanel" aria-labelledby={`tool-tab-${tool.id}`} className="mt-8">
+                <div className="relative overflow-hidden rounded-2xl">
+                    {TOOLS.map((item) => (
+                        <img
+                            key={item.id}
+                            src={item.backdrop}
+                            alt=""
+                            loading="lazy"
+                            className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-700", item.id === current ? "opacity-100" : "opacity-0")}
+                        />
+                    ))}
+                    <div className="relative px-3 pb-12 pt-6 sm:px-10 sm:pb-20 sm:pt-16">
+                        <div className="relative mx-auto max-w-[940px]">
+                            <LiveChat key={tool.id} scene={tool.scene} label={tool.label} className="h-[780px] rounded-xl sm:h-[640px]" replayCorner="top" />
+                        </div>
+                    </div>
+                </div>
+                <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+                    <h3 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{tool.title}</h3>
+                    <div>
+                        <p className="max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">{tool.body}</p>
+                        <div className="mt-4">
+                            <More to={tool.href}>{tool.more}</More>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </motion.div>
     );
 }
 
 function Also() {
     return (
-        <p className="mt-6 max-w-4xl text-lg leading-loose text-white/45">
+        <p className="mt-10 max-w-4xl text-lg leading-loose text-white/45">
             Also in the app:{" "}
             {ALSO.map((item, index) => (
                 <span key={item.name}>
@@ -165,27 +239,10 @@ export function FeaturesSection() {
                 <Memory />
                 <Companions />
                 <Voices />
-                <div className="grid gap-20 lg:grid-cols-2 lg:gap-16">
-                    <Tool
-                        title="Make a character by talking"
-                        body="Describe who you want and answer a few questions. The app writes the character and you change what you like."
-                        href="/docs/smart-creator"
-                        more="About the creator"
-                    >
-                        <div className="relative">
-                            <LiveChat bare scene="creator" label="The app writing a bass player from a short description" className="h-[620px]" />
-                        </div>
-                    </Tool>
-                    <Tool
-                        title="Give the world its rules"
-                        body="Lorebooks hold the places, history and rules of your world, and join the conversation when they come up."
-                        href="/docs/lorebooks"
-                        more="About lorebooks"
-                    >
-                        <LiveChat bare fixed scene="lorebook" label="Lorebook entries about a hotel, each with the words that bring it in" className="h-[690px] sm:h-[620px]" />
-                    </Tool>
+                <div>
+                    <Tools />
+                    <Also />
                 </div>
-                <Also />
             </div>
         </section>
     );

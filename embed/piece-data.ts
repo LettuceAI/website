@@ -1,5 +1,7 @@
-import type { AssetRef, CompanionFeelings, CompanionRelationshipDefaults, CreatorTurnStep, CreatorTurnView, LorebookEntryView, MemoryItemView } from "@app/api/generated/bindings";
+import type { AssetRef, CompanionFeelings, CompanionRelationshipDefaults, CreatorTurnStep, CreatorTurnView, LorebookEntryView, MemoryItemView, ParticipantView, TimelineMessage } from "@app/api/generated/bindings";
 import ines from "./faces/ines.webp";
+import june from "./faces/june.webp";
+import alex from "./faces/alex.webp";
 
 const memory = (id: string, text: string, patch: Partial<MemoryItemView>): MemoryItemView => ({
     id,
@@ -48,6 +50,8 @@ export const moods: Mood[] = [
 
 const portrait: AssetRef = { asset_id: "ines", url: ines };
 
+export const creatorRequest = "Bass player in a band that is always broke. Blunt, funny when she's angry, loyal. Give her a portrait too.";
+
 const steps: CreatorTurnStep[] = [
     { kind: "text", text: "A bass player who says what everyone else is thinking. Here is a first version of her." },
     { kind: "tool", index: 0 },
@@ -63,7 +67,7 @@ export function creatorTurn(shown: number): CreatorTurnView {
     const running = next?.kind === "tool";
     return {
         id: "turn",
-        message: "Bass player in a band that is always broke. Blunt, funny when she's angry, loyal. Give her a portrait too.",
+        message: creatorRequest,
         reply: "",
         reasoning: "",
         status: "succeeded",
@@ -107,5 +111,33 @@ export const lorebook: LorebookEntryView[] = [
     entry("e2", 1, "The lift", ["lift", "elevator", "thirteen"], "Installed the year before the hotel opened. The panel has no button for thirteen. After midnight it stops there anyway."),
     entry("e3", 2, "The night porter", ["porter", "reception", "Mr. Lund"], "Has worked the desk for thirty-one years. Never lies about what he saw, only about when."),
     entry("e4", 3, "Dana Reyes", ["Dana", "Reyes", "room 1204"], "Structural engineer. Asked for the original floor plans on her second night and did not check out."),
-    entry("e5", 4, "The cassettes", ["cassette", "tape", "recorder"], "Six were made. Each one is labelled with a floor. Two have been found."),
 ];
+
+export const lorebookCast: ParticipantView[] = [
+    { id: "june", role: "character", name: "June", character_id: "june", avatar: { asset_id: "june", url: june } },
+    { id: "you", role: "user", name: "Alex", character_id: null, avatar: { asset_id: "alex", url: alex } },
+];
+
+/** Messages from the Halcyon story; each brings in the entries whose keywords it uses. */
+export const lorebookLines: { who: "june" | "you"; text: string }[] = [
+    { who: "you", text: "The lift stopped at thirteen again. The porter didn't even look up from the desk." },
+    { who: "june", text: "June turns the floor plan to the light. \"Room 1204. That was Dana's room.\"" },
+];
+
+const shownAt = Date.now() - 60_000;
+
+export function lorebookMessage(line: { who: string; text: string }, index: number): TimelineMessage {
+    return {
+        id: `l${index}`,
+        role: line.who === "you" ? "user" : "assistant",
+        author_participant_id: line.who,
+        parts: [{ type: "text", text: line.text }],
+        reasoning: null,
+        created_at: shownAt,
+        effective_time: shownAt,
+        candidate_index: null,
+        candidate_count: 1,
+        pinned: false,
+        scene_image: null,
+    };
+}
