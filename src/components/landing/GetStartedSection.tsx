@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { FaAndroid, FaApple, FaLinux, FaWindows } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { LiveChat } from "./LiveChat";
+import { SceneImage } from "./SceneImage";
 import { Band } from "./Band";
 
 const PLATFORMS: { name: string; note: string; icon: IconType }[] = [
@@ -50,7 +51,7 @@ export function GetStartedSection() {
                     </div>
                 </div>
                 <div className="relative overflow-hidden rounded-2xl px-3 pb-14 pt-3 sm:py-14">
-                    <img src="/images/scenes/dusk.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                    <SceneImage scene="dusk" />
                     <LiveChat
                         scene="tomas"
                         label="A chat on a phone with Tomas, a fisherman, on a stormy harbour"

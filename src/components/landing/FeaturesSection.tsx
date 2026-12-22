@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { LiveChat } from "./LiveChat";
+import { SceneImage } from "./SceneImage";
 import { More } from "./More";
 
 const ease = [0.25, 0.1, 0.25, 1] as const;
@@ -97,7 +98,7 @@ function Companions() {
                 </div>
             </div>
             <div className="relative overflow-hidden rounded-xl px-3 pb-14 pt-3 sm:px-10 sm:pt-10">
-                <img src="/images/scenes/shore.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <SceneImage scene="shore" />
                 <LiveChat
                     bare
                     scene="companion"
@@ -139,7 +140,7 @@ const TOOLS = [
         more: "About the creator",
         scene: "creator",
         label: "The app writing a bass player from a short description",
-        backdrop: "/images/scenes/hills.webp",
+        backdrop: "hills",
     },
     {
         id: "lorebooks",
@@ -150,7 +151,7 @@ const TOOLS = [
         more: "About lorebooks",
         scene: "lorebook",
         label: "Lorebook entries about a hotel coming in as a message mentions them",
-        backdrop: "/images/scenes/woods.webp",
+        backdrop: "woods",
     },
 ] as const;
 
@@ -187,13 +188,7 @@ function Tools() {
             <div id="tool-panel" role="tabpanel" aria-labelledby={`tool-tab-${tool.id}`} className="mt-8">
                 <div className="relative overflow-hidden rounded-2xl">
                     {TOOLS.map((item) => (
-                        <img
-                            key={item.id}
-                            src={item.backdrop}
-                            alt=""
-                            loading="lazy"
-                            className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-700", item.id === current ? "opacity-100" : "opacity-0")}
-                        />
+                        <SceneImage key={item.id} scene={item.backdrop} className={cn("transition-opacity duration-700", item.id === current ? "opacity-100" : "opacity-0")} />
                     ))}
                     <div className="relative px-3 pb-12 pt-6 sm:px-10 sm:pb-20 sm:pt-16">
                         <div className="relative mx-auto max-w-[940px]">

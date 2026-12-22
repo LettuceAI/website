@@ -8,6 +8,7 @@ import { images } from "@/config/images";
 import { links } from "@/config/links";
 import { useSnow } from "@/contexts/SnowContext";
 import { useGitHubStats } from "@/hooks/useGitHubStats";
+import { SceneImage } from "./SceneImage";
 import { cn } from "@/lib/utils";
 
 interface Item {
@@ -142,7 +143,7 @@ export function Navbar({ docs = false }: { docs?: boolean }) {
                                 <div className={cn(surface, "grid w-[620px] grid-cols-[250px_1fr] gap-2")}>
                                     <NavigationMenu.Link asChild>
                                         <Link to="/docs/quickstart" className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-5">
-                                            <img src="/images/scenes/woods.webp" alt="" className="absolute inset-0 h-full w-full object-cover brightness-[0.55] transition-[filter] duration-300 group-hover:brightness-[0.7]" />
+                                            <SceneImage scene="woods" className="brightness-[0.55] transition-[filter] duration-300 group-hover:brightness-[0.7]" />
                                             <span className="relative text-xl font-bold text-white">Quick start</span>
                                             <span className="relative mt-1 text-sm text-white/85">From install to your first chat in a few minutes</span>
                                         </Link>

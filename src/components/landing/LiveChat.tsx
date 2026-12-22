@@ -22,11 +22,42 @@ interface LiveChatProps {
  */
 export function LiveChat({ scene, label, eager = false, bare = false, fixed = false, replayCorner = "bottom", className }: LiveChatProps) {
     const frame = useRef<HTMLIFrameElement>(null);
+    const box = useRef<HTMLDivElement>(null);
+    const [shownTheme, setShownTheme] = useState<string | null>(null);
     const [ready, setReady] = useState(false);
     const [height, setHeight] = useState<number>();
     const theme = useDemoTheme();
     const surface = useDemoThemes().find((item) => item.id === theme)?.surface ?? "#161719";
-    const [initialTheme] = useState(getDemoTheme);
+    useEffect(() => {
+        const start = () => setShownTheme(getDemoTheme());
+        if (eager) {
+            let idle = 0;
+            let timer = 0;
+            const afterLoad = () => {
+                if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(start, { timeout: 1500 });
+                else timer = window.setTimeout(start, 200);
+            };
+            if (document.readyState === "complete") afterLoad();
+            else window.addEventListener("load", afterLoad, { once: true });
+            return () => {
+                window.removeEventListener("load", afterLoad);
+                if (idle) window.cancelIdleCallback(idle);
+                window.clearTimeout(timer);
+            };
+        }
+        const node = box.current;
+        if (!node) return;
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry?.isIntersecting) return;
+                observer.disconnect();
+                start();
+            },
+            { rootMargin: "400px 0px" },
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [eager]);
     useEffect(() => {
         if (ready) frame.current?.contentWindow?.postMessage({ theme }, window.location.origin);
     }, [ready, theme]);
@@ -40,16 +71,17 @@ export function LiveChat({ scene, label, eager = false, bare = false, fixed = fa
     }, [fixed]);
     return (
         <>
-            <div className={cn(!bare && "overflow-hidden shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10", className)} style={{ height, ...(!bare && { background: surface }) }}>
-                <iframe
-                    ref={frame}
-                    src={`/embed/index.html?scene=${scene}&theme=${initialTheme}`}
-                    title={label}
-                    tabIndex={-1}
-                    loading={eager ? "eager" : "lazy"}
-                    onLoad={() => setReady(true)}
-                    className={cn("pointer-events-none block h-full w-full border-0 [color-scheme:dark] transition-opacity duration-500", ready ? "opacity-100" : "opacity-0")}
-                />
+            <div ref={box} className={cn(!bare && "overflow-hidden shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10", className)} style={{ height, ...(!bare && { background: surface }) }}>
+                {shownTheme && (
+                    <iframe
+                        ref={frame}
+                        src={`/embed/index.html?scene=${scene}&theme=${shownTheme}`}
+                        title={label}
+                        tabIndex={-1}
+                        onLoad={() => setReady(true)}
+                        className={cn("pointer-events-none block h-full w-full border-0 [color-scheme:dark] transition-opacity duration-500", ready ? "opacity-100" : "opacity-0")}
+                    />
+                )}
             </div>
             {!fixed && <button
                 type="button"

@@ -454,3 +454,29 @@
     min-width: 7rem;
   }
 }
+
+/* The hero comes in with CSS, so it shows before the page's script has run. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.hero-rise {
+  animation: hero-rise 0.6s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+@keyframes hero-slide {
+  from {
+    transform: translateY(24px);
+  }
+}
+/* Slides without fading, so the painting counts as painted from the first frame. */
+.hero-rise-late {
+  animation: hero-slide 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise,
+  .hero-rise-late {
+    animation: none;
+  }
+}
