@@ -5,7 +5,7 @@ import { FaAndroid, FaApple, FaLinux, FaWindows } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { SEO } from "@/components/common/SEO";
 import { softwareSchema } from "@/config/schemas";
-import { useLatestRelease, type ReleaseChannel } from "@/hooks/useLatestRelease";
+import { useLatestRelease, useStableVersions, type DesktopBuilds, type ReleaseChannel } from "@/hooks/useLatestRelease";
 import { cn } from "@/lib/utils";
 import { Band } from "@/components/landing/Band";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -20,7 +20,7 @@ const windowsGpuCheckCommand =
 
 type PlatformKey = "android" | "macos" | "windows" | "linux";
 
-type Build = { name: string; hint: string; href: string };
+type Build = { name: string; hint: string; href: string; button?: string };
 
 type Platform = {
     key: PlatformKey;
@@ -88,7 +88,7 @@ function MyPlatform({ platform }: { platform: Platform }) {
                 {main ? (
                     <a href={main.href} className="mt-8 inline-flex h-12 items-center gap-2.5 rounded-xl bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary/85">
                         <Download className="h-[18px] w-[18px]" />
-                        Download {main.name}
+                        {main.button ?? `Download for ${platform.name}`}
                     </a>
                 ) : (
                     !platform.loading && (
@@ -203,11 +203,47 @@ function GpuCheck() {
 }
 
 const buildGuide = [
+    { name: "Standard", body: "The right one for almost everyone, on Windows and Linux. Local models run on AMD, Intel and NVIDIA graphics through Vulkan, or on the processor if you have no graphics card." },
+    { name: "NVIDIA (CUDA)", body: "For running local models on an NVIDIA graphics card, on Windows and Linux. It is a bigger download and only needs a recent NVIDIA driver." },
+    { name: "Mac", body: "Pick Apple Silicon for M1 and newer, or Intel for older Macs. Both can run local models on the GPU through Metal." },
+];
+
+const legacyBuildGuide = [
     { name: "CPU", body: "Works on every computer. Pick it if you only use cloud providers, or if you are unsure." },
     { name: "NVIDIA (CUDA)", body: "Runs local models on an NVIDIA graphics card, on Windows and Linux. Needs CUDA installed." },
     { name: "Vulkan", body: "Runs local models on AMD or Intel graphics, on Windows and Linux. Also a fallback if CUDA gives you trouble." },
     { name: "Metal", body: "Runs local models on the GPU of Apple Silicon Macs (M1 and newer). Intel Macs should start with the CPU build." },
 ];
+
+const standardHint = "Works on every PC. Local models use your graphics card, or the processor if you have none.";
+const cudaHint = "Local models on an NVIDIA graphics card.";
+
+/** 2.x shipped the processor and Vulkan builds separately. */
+function legacyBuilds(set: DesktopBuilds): Build[] {
+    return [
+        set.cpu && { name: "CPU", hint: "Works everywhere. Start here if you use cloud providers.", href: set.cpu, button: "Download CPU" },
+        set.cuda && { name: "NVIDIA (CUDA)", hint: cudaHint, href: set.cuda, button: "Download NVIDIA (CUDA)" },
+        set.vulkan && { name: "Vulkan", hint: "Local models on AMD or Intel graphics.", href: set.vulkan, button: "Download Vulkan" },
+    ].filter(Boolean) as Build[];
+}
+
+function windowsBuilds(set: DesktopBuilds | undefined): Build[] {
+    if (set?.cpu || set?.vulkan) return legacyBuilds(set);
+    return [
+        set?.standard && { name: "Standard", hint: standardHint, href: set.standard },
+        set?.cuda && { name: "NVIDIA (CUDA)", hint: cudaHint, href: set.cuda },
+    ].filter(Boolean) as Build[];
+}
+
+function linuxBuilds(set: DesktopBuilds | undefined): Build[] {
+    if (set?.cpu || set?.vulkan) return legacyBuilds(set);
+    return [
+        set?.standard && { name: "Standard", hint: standardHint, href: set.standard },
+        set?.standardDeb && { name: "Standard, .deb", hint: "The same build as a package for Debian and Ubuntu.", href: set.standardDeb },
+        set?.cuda && { name: "NVIDIA (CUDA)", hint: cudaHint, href: set.cuda },
+        set?.cudaDeb && { name: "NVIDIA (CUDA), .deb", hint: "The NVIDIA build as a package for Debian and Ubuntu.", href: set.cudaDeb },
+    ].filter(Boolean) as Build[];
+}
 
 export function DownloadPage() {
     const [searchParams] = useSearchParams();
@@ -223,53 +259,50 @@ export function DownloadPage() {
     const detected = useSyncExternalStore(noSubscribe, detectPlatform, () => null);
     const mine = requested ?? detected;
 
-    const android = useLatestRelease({ family: "android", channel, releaseTag: requested === "android" ? releaseTag || undefined : undefined });
+    const android = useLatestRelease({ family: "android", channel, releaseTag: !requested || requested === "android" ? releaseTag || undefined : undefined });
     const desktop = useLatestRelease({
         family: "desktop",
         channel,
-        releaseTag: requested && requested !== "android" ? releaseTag || undefined : undefined,
+        releaseTag: requested !== "android" ? releaseTag || undefined : undefined,
     });
 
     const desktopVersion = desktop.version || requestedVersion;
     const androidVersion = android.version || requestedVersion;
     const d = desktop.downloads;
+    const legacyAndroid = android.tag.startsWith("android-");
+    const legacyDesktop = desktop.tag.startsWith("desktop-");
 
-    const gpuBuilds = (set: { cpu?: string; cuda?: string; vulkan?: string } | undefined): Build[] =>
-        [
-            set?.cpu && { name: "CPU", hint: "Works everywhere. Start here if you use cloud providers.", href: set.cpu },
-            set?.cuda && { name: "NVIDIA (CUDA)", hint: "Local models on an NVIDIA graphics card.", href: set.cuda },
-            set?.vulkan && { name: "Vulkan", hint: "Local models on AMD or Intel graphics.", href: set.vulkan },
-        ].filter(Boolean) as Build[];
+    const versions = useStableVersions();
+    const pickedVersion = versions.includes(releaseTag) ? releaseTag : "";
+    const isOlder = pickedVersion !== "" && pickedVersion !== versions[0];
+    const olderVersions = versions.slice(1).filter((version) => version !== pickedVersion);
 
-    const splitMac = Boolean(d.macos?.intelCpu || d.macos?.appleSiliconCpu);
-    const macBuilds = (
-        splitMac
-            ? [
-                  d.macos?.appleSiliconMetal && { name: "Apple Silicon, Metal", hint: "M1 and newer. Local models run on the GPU.", href: d.macos.appleSiliconMetal },
-                  d.macos?.appleSiliconCpu && { name: "Apple Silicon, CPU", hint: "M1 and newer, without GPU acceleration.", href: d.macos.appleSiliconCpu },
-                  d.macos?.intelMetal && { name: "Intel, Metal", hint: "Intel Macs with GPU acceleration.", href: d.macos.intelMetal },
-                  d.macos?.intelCpu && { name: "Intel, CPU", hint: "The safe choice on Intel Macs.", href: d.macos.intelCpu },
-              ]
-            : [
-                  d.macos?.metal && { name: "Metal", hint: "Local models run on the GPU.", href: d.macos.metal },
-                  d.macos?.cpu && { name: "CPU", hint: "Without GPU acceleration.", href: d.macos.cpu },
-              ]
-    ).filter(Boolean) as Build[];
+    const splitMac = Boolean(d.macos?.appleSiliconCpu || d.macos?.intelCpu);
+    const legacyMacBuilds = [
+        d.macos?.appleSilicon && { name: "Apple Silicon, Metal", hint: "M1 and newer. Local models run on the GPU.", href: d.macos.appleSilicon },
+        d.macos?.appleSiliconCpu && { name: "Apple Silicon, CPU", hint: "M1 and newer, without GPU acceleration.", href: d.macos.appleSiliconCpu },
+        d.macos?.intel && { name: "Intel, Metal", hint: "Intel Macs with GPU acceleration.", href: d.macos.intel },
+        d.macos?.intelCpu && { name: "Intel, CPU", hint: "The safe choice on Intel Macs.", href: d.macos.intelCpu },
+    ].filter(Boolean) as Build[];
+    const macBuilds = [
+        d.macos?.appleSilicon && { name: "Apple Silicon", hint: "For M1 and newer.", href: d.macos.appleSilicon, button: "Download for Apple Silicon" },
+        d.macos?.intel && { name: "Intel", hint: "For Macs from before M1.", href: d.macos.intel, button: "Download for Intel Macs" },
+    ].filter(Boolean) as Build[];
 
     const platforms: Platform[] = [
         {
             key: "android",
             name: "Android",
             icon: FaAndroid,
-            requirement: "Android 7 or newer",
+            requirement: legacyAndroid ? "Android 7 or newer" : "Android 12 or newer, 64-bit",
             version: androidVersion,
             builds: android.downloads.android ? [{ name: "APK", hint: "Open the file to install. Your phone may ask you to allow installs from the browser.", href: android.downloads.android }] : [],
             releaseUrl: android.releaseUrl || fallbackUrl,
             loading: android.loading,
         },
-        { key: "windows", name: "Windows", icon: FaWindows, requirement: "Windows 10 or 11", version: desktopVersion, builds: gpuBuilds(d.windows), releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
-        { key: "macos", name: "macOS", icon: FaApple, requirement: "macOS 11 or newer", version: desktopVersion, builds: macBuilds, releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
-        { key: "linux", name: "Linux", icon: FaLinux, requirement: "64-bit", version: desktopVersion, builds: gpuBuilds(d.linux), releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
+        { key: "windows", name: "Windows", icon: FaWindows, requirement: "Windows 10 or 11", version: desktopVersion, builds: windowsBuilds(d.windows), releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
+        { key: "macos", name: "macOS", icon: FaApple, requirement: "macOS 11 or newer", version: desktopVersion, builds: splitMac ? legacyMacBuilds : macBuilds, releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
+        { key: "linux", name: "Linux", icon: FaLinux, requirement: "64-bit", version: desktopVersion, builds: linuxBuilds(d.linux), releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
     ];
 
     const own = platforms.find((platform) => platform.key === mine);
@@ -287,19 +320,26 @@ export function DownloadPage() {
             <main className="bg-surface">
                 <section className="mx-auto max-w-[1280px] px-6 pb-14 pt-32 sm:px-10 sm:pb-20 sm:pt-40">
                     <PageHeader
-                        title={fromUpdate ? "Update LettuceAI" : "Download LettuceAI"}
+                        title={fromUpdate ? "Update LettuceAI" : isOlder ? `LettuceAI ${pickedVersion}` : "Download LettuceAI"}
                         lead={
                             fromUpdate
                                 ? `${requestedVersion ? `Version ${requestedVersion} is out.` : "A new version is out."} Download the build for your system below.`
-                                : "Free for Android, Windows, macOS and Linux. No account, no subscription. Install it, add a key or a local model, and start a chat."
+                                : isOlder
+                                  ? `This is an older version. The newest one is ${versions[0]}.`
+                                  : "Free for Android, Windows, macOS and Linux. No account, no subscription. Install it, add a key or a local model, and start a chat."
                         }
                     >
                         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-white/55">
                             {channel === "dev" && <span className="text-amber-300/80">Development builds</span>}
                             {released && <span>Released {released}</span>}
-                            <Link to="/changelog" className="font-medium text-white/85 underline decoration-white/25 underline-offset-4 hover:text-white">
+                            <Link to={desktopVersion.startsWith("3.0.") ? "/3.0" : "/changelog"} className="font-medium text-white/85 underline decoration-white/25 underline-offset-4 hover:text-white">
                                 What's new
                             </Link>
+                            {isOlder && (
+                                <Link to="/download" className="font-medium text-white/85 underline decoration-white/25 underline-offset-4 hover:text-white">
+                                    Get the newest version
+                                </Link>
+                            )}
                         </p>
                     </PageHeader>
 
@@ -311,6 +351,21 @@ export function DownloadPage() {
                             ))}
                         </div>
                     </div>
+
+                    {channel === "release" && olderVersions.length > 0 && (
+                        <div className="mt-12">
+                            <h2 className="text-xl font-semibold text-white">Older versions</h2>
+                            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                                {olderVersions.map((version) => (
+                                    <li key={version}>
+                                        <Link to={`/download?release=${version}`} className="text-[15px] font-medium text-white/70 underline decoration-white/20 underline-offset-4 hover:text-white hover:decoration-white/60">
+                                            {version}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
 
                     <a href={releasesUrl} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex items-center gap-1.5 text-[15px] font-semibold text-white/85 transition-colors hover:text-white">
                         All releases on GitHub
@@ -327,7 +382,7 @@ export function DownloadPage() {
                         </p>
                     </div>
                     <dl className="mt-12 border-t border-white/10">
-                        {buildGuide.map((item) => (
+                        {(legacyDesktop ? legacyBuildGuide : buildGuide).map((item) => (
                             <div key={item.name} className="grid gap-x-16 gap-y-1 border-b border-white/10 py-5 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
                                 <dt className="text-xl font-semibold text-white">{item.name}</dt>
                                 <dd className="text-base leading-relaxed text-white/65">{item.body}</dd>

@@ -12,10 +12,10 @@ The project is developed by MegalithOfficial under the LettuceAI organization on
 
 LettuceAI ships signed installers for every supported desktop platform plus a standalone Android APK. All builds are available from the [downloads page](https://lettuceai.app/download) and from GitHub Releases under the LettuceAI organization.
 
-- **Windows** — `.msi` installer and `.exe` portable build, with CPU, NVIDIA (CUDA), and Vulkan (AMD/Intel) variants.
-- **macOS** — Native bundles for Apple Silicon (Metal and CPU) and Intel (Metal and CPU).
-- **Linux** — `.AppImage` and `.deb`, with CPU, NVIDIA (CUDA), and Vulkan (AMD/Intel) variants.
-- **Android** — Standalone APK. Android 7 or higher.
+- **Windows** — `.exe` and `.msi` installers. The standard build covers CPU and Vulkan (AMD, Intel, NVIDIA); a separate build uses NVIDIA CUDA.
+- **macOS** — `.dmg` for Apple Silicon and for Intel, both with Metal.
+- **Linux** — `.AppImage`, `.deb` and `.tar.gz`. The standard build covers CPU and Vulkan (AMD, Intel, NVIDIA); a separate build uses NVIDIA CUDA.
+- **Android** — Standalone APK. 64-bit devices with Android 12 or higher.
 - **iOS** — Not currently supported.
 
 Source builds are also fully supported via Bun, Rust, and Tauri v2 for contributors and anyone who wants to compile from the repository directly.

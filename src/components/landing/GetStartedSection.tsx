@@ -8,9 +8,9 @@ import { Band } from "./Band";
 
 const PLATFORMS: { name: string; note: string; icon: IconType }[] = [
     { name: "Android", note: "APK from GitHub releases", icon: FaAndroid },
-    { name: "Windows", note: "CPU, NVIDIA or Vulkan build", icon: FaWindows },
+    { name: "Windows", note: "Standard or NVIDIA build", icon: FaWindows },
     { name: "macOS", note: "Apple Silicon and Intel", icon: FaApple },
-    { name: "Linux", note: "CPU, NVIDIA or Vulkan build", icon: FaLinux },
+    { name: "Linux", note: "Standard or NVIDIA build", icon: FaLinux },
 ];
 
 const GUIDES = [

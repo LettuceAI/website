@@ -48,8 +48,8 @@ export function InstallationDoc() {
             distribution.
           </li>
           <li>
-            Use the APT repository if you are on Debian, Ubuntu, or a compatible
-            derivative and want updates through <code>apt</code>.
+            Use the <code>.deb</code> package if you are on Debian, Ubuntu, or a
+            compatible derivative.
           </li>
           <li>
             Use the Nix flake if you are a Nix user and want to run the app
@@ -82,8 +82,8 @@ export function InstallationDoc() {
         </ol>
 
         <Callout type="info" title="Android Requirements">
-          Android 7.0 or higher is required. The download is a single universal
-          APK that works on all device types. Keep several gigabytes of free
+          A 64-bit device with Android 12 or higher is required. The app also
+          installs on Android 11, but that version is not supported. Keep several gigabytes of free
           storage available for chats, assets, downloaded models, voices, and
           generated media.
         </Callout>
@@ -98,27 +98,25 @@ export function InstallationDoc() {
         <ul>
           <li>
             Windows: use the published <code>.msi</code> installer or
-            <code>-setup.exe</code> package for the CPU, Vulkan, or CUDA variant.
+            <code> -setup.exe</code> package, in the standard or the CUDA variant.
           </li>
           <li>
             macOS: use the published <code>.dmg</code> installer for your
-            architecture (Apple Silicon or Intel). A CPU build and a Metal
-            GPU-accelerated build are provided. macOS 11 (Big Sur) or newer is
-            required.
+            architecture (Apple Silicon or Intel). Both use Metal for local
+            models. macOS 11 (Big Sur) or newer is required.
           </li>
           <li>
-            Linux: use the AUR or APT repository instructions below if you want
-            package-manager installs, or download the published <code>.deb</code> or
-            release tarball assets directly from GitHub Releases.
+            Linux: use the AUR packages below on Arch, or download the published
+            <code> .AppImage</code>, <code>.deb</code> or <code>.tar.gz</code> from
+            GitHub Releases.
           </li>
         </ul>
 
         <Callout type="info" title="Which GPU variant?">
-          The CPU build runs everywhere and is the safe default. The CUDA and
-          Vulkan builds only matter if you plan to run local models on your own
-          hardware: choose CUDA for NVIDIA GPUs, Vulkan for AMD, Intel, or mixed
-          setups, and Metal on macOS. If you only use cloud providers, the CPU
-          build is all you need.
+          The standard build is the right one for almost everyone. It runs local
+          models on AMD, Intel and NVIDIA GPUs through Vulkan and falls back to the
+          CPU. The CUDA build only matters if you run local models on an NVIDIA GPU.
+          If you only use cloud providers, the standard build is all you need.
         </Callout>
 
         <DocHeading level={3}>Opening Downloaded macOS Builds (Gatekeeper)</DocHeading>
@@ -148,31 +146,26 @@ export function InstallationDoc() {
 
         <DocHeading level={2}>Arch Linux and AUR</DocHeading>
         <p>
-          LettuceAI publishes separate AUR packages for CPU, Vulkan, and CUDA
-          variants. Choose exactly one package for a system.
+          LettuceAI publishes a standard and a CUDA package on the AUR. Choose exactly
+          one for a system.
         </p>
 
         <ul>
           <li>
-            <code>lettuceai-bin</code>: default CPU build
+            <code>lettuceai-bin</code>: standard build, for the CPU and for AMD,
+            Intel or NVIDIA GPUs through Vulkan. It replaces
+            <code> lettuceai-vulkan-bin</code>
           </li>
           <li>
-            <code>lettuceai-vulkan-bin</code>: Vulkan build for AMD, Intel, or
-            NVIDIA systems with a working Vulkan stack
-          </li>
-          <li>
-            <code>lettuceai-cuda-bin</code>: CUDA build for NVIDIA systems with the
-            CUDA stack installed
+            <code>lettuceai-cuda-bin</code>: CUDA build for NVIDIA GPUs, needs the
+            NVIDIA driver
           </li>
         </ul>
 
         <DocHeading level={3}>Install with yay</DocHeading>
         <div className="not-prose">
-          <CodeBlock language="bash">{`# CPU
+          <CodeBlock language="bash">{`# Standard
 yay -S lettuceai-bin
-
-# Vulkan
-yay -S lettuceai-vulkan-bin
 
 # CUDA
 yay -S lettuceai-cuda-bin`}</CodeBlock>
@@ -180,7 +173,7 @@ yay -S lettuceai-cuda-bin`}</CodeBlock>
 
         <DocHeading level={3}>Install with makepkg</DocHeading>
         <div className="not-prose">
-          <CodeBlock language="bash">{`# Example: CPU package
+          <CodeBlock language="bash">{`# Example: standard package
 git clone https://aur.archlinux.org/lettuceai-bin.git
 cd lettuceai-bin
 makepkg -si`}</CodeBlock>
@@ -191,52 +184,27 @@ makepkg -si`}</CodeBlock>
           same application and are marked as conflicting variants.
         </Callout>
 
-        <DocHeading level={2}>Debian, Ubuntu, and Other APT-Based Systems</DocHeading>
+        <DocHeading level={2}>Debian and Ubuntu</DocHeading>
         <p>
-          LettuceAI publishes a signed APT repository with separate roots for CPU,
-          Vulkan, and CUDA builds. This lets Debian and Ubuntu users install and
-          update LettuceAI through <code>apt</code>.
+          Download the <code>.deb</code> from the{" "}
+          <Link to="/download" className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
+            downloads page
+          </Link>{" "}
+          and install it with <code>apt</code>, which also pulls in what it needs. The
+          packages are built on Ubuntu 24.04, so older releases may not run them.
         </p>
-
-        <DocHeading level={3}>CPU Repository</DocHeading>
         <div className="not-prose">
-          <CodeBlock language="bash">{`curl -fsSL https://lettuceai.github.io/app/debian-repo-public.asc | sudo gpg --dearmor -o /usr/share/keyrings/lettuceai-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/lettuceai-archive-keyring.gpg arch=amd64] https://lettuceai.github.io/app/apt/cpu stable main" | sudo tee /etc/apt/sources.list.d/lettuceai.list
-sudo apt update
-sudo apt install lettuceai`}</CodeBlock>
+          <CodeBlock language="bash">{`# Standard
+sudo apt install ./LettuceAI_*_linux-x64.deb
+
+# NVIDIA (CUDA)
+sudo apt install ./LettuceAI_*_linux-x64-cuda.deb`}</CodeBlock>
         </div>
 
-        <DocHeading level={3}>Vulkan Repository</DocHeading>
-        <div className="not-prose">
-          <CodeBlock language="bash">{`curl -fsSL https://lettuceai.github.io/app/debian-repo-public.asc | sudo gpg --dearmor -o /usr/share/keyrings/lettuceai-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/lettuceai-archive-keyring.gpg arch=amd64] https://lettuceai.github.io/app/apt/vulkan stable main" | sudo tee /etc/apt/sources.list.d/lettuceai.list
-sudo apt update
-sudo apt install lettuceai`}</CodeBlock>
-        </div>
-
-        <DocHeading level={3}>CUDA Repository</DocHeading>
-        <div className="not-prose">
-          <CodeBlock language="bash">{`curl -fsSL https://lettuceai.github.io/app/debian-repo-public.asc | sudo gpg --dearmor -o /usr/share/keyrings/lettuceai-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/lettuceai-archive-keyring.gpg arch=amd64] https://lettuceai.github.io/app/apt/cuda stable main" | sudo tee /etc/apt/sources.list.d/lettuceai.list
-sudo apt update
-sudo apt install lettuceai`}</CodeBlock>
-        </div>
-
-        <DocHeading level={3}>Direct .deb Installation</DocHeading>
-        <p>
-          If you only need a one-off install and do not want to add the APT
-          repository, you can install the published <code>.deb</code> asset directly.
-        </p>
-
-        <div className="not-prose">
-          <CodeBlock language="bash">{`# Example: install a downloaded CPU package
-sudo apt install ./lettuceai-linux-x86_64-cpu.deb`}</CodeBlock>
-        </div>
-
-        <Callout type="info" title="APT Variant Guidance">
-          Use only one LettuceAI APT source at a time. The CPU, Vulkan, and CUDA
-          repositories are intentionally split so package managers do not treat
-          incompatible builds as interchangeable candidates.
+        <Callout type="info" title="If you added the old APT repository">
+          The APT repository is no longer updated and only has old versions. Remove
+          <code> /etc/apt/sources.list.d/lettuceai.list</code> and install the
+          <code> .deb</code> instead.
         </Callout>
 
         <DocHeading level={2}>Nix</DocHeading>
@@ -251,7 +219,7 @@ sudo apt install ./lettuceai-linux-x86_64-cpu.deb`}</CodeBlock>
 
         <Callout type="info" title="Flatpak Status">
           There is no Flathub or Flatpak package yet. If you are on Linux, use the
-          AUR package, the APT repository, the Nix flake, or the published
+          AUR package, the Nix flake, or the published
           <code> .deb</code> and tarball assets from GitHub Releases.
         </Callout>
 

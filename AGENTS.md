@@ -44,6 +44,7 @@ Current public non-doc routes include:
 
 - `/`
 - `/download`
+- `/3.0`: the 3.0 release page, `src/pages/ReleasePage.tsx`
 - `/providers`
 - `/faq`
 - `/privacy`
@@ -230,17 +231,21 @@ Release API:
 
 Tag expectations:
 
-- Stable tags look like `android-release-x.y.z` or `desktop-release-x.y.z`.
-- Dev tags look like `<family>-dev-<number>-<number>-<hash>`.
+- Since 3.0 one release holds every platform: `vX.Y.Z` for stable and
+  `dev-<number>-<hash>` for dev.
+- 2.x stable tags look like `android-release-x.y.z` or `desktop-release-x.y.z`,
+  and dev tags like `<family>-dev-<number>-<number>-<hash>`.
 
 Asset filename expectations:
 
 - Android: any `.apk`.
-- Windows: `windows-cpu.zip`, `windows-cuda.zip`, `windows-vulkan.zip`.
-- Linux: `linux-cpu.zip`, `linux-cuda.zip`, `linux-vulkan.zip`.
-- macOS legacy: `macos-cpu.dmg`, `macos-metal.dmg`.
-- macOS split: `macos-x64-cpu.dmg`, `macos-x64-metal.dmg`,
-  `macos-arm64-cpu.dmg`, `macos-arm64-metal.dmg`.
+- Windows: `*_windows-x64-setup.exe`, `*_windows-x64-cuda-setup.exe`.
+- Linux: `*_linux-x64.AppImage`, `*_linux-x64.deb`, and the same with `-cuda`.
+- macOS: `*_macos-arm64.dmg`, `*_macos-x64.dmg`.
+- 2.x desktop: `windows-` and `linux-` with `cpu.zip`, `cuda.zip` or
+  `vulkan.zip`, and `macos-x64-` and `macos-arm64-` with `cpu.dmg` or `metal.dmg`.
+- The 3.x standard build covers CPU and Vulkan. 2.x releases keep their own list
+  of builds, and `/download?release=2.2.7` opens one for every platform.
 
 The page reads query params such as `platform`, `channel`, `release`,
 `version`, `fallback`, and `source=in-app-update`.

@@ -8,25 +8,24 @@ const RELEASES_SNAPSHOT_URL = "/releases.json";
 export type ReleaseChannel = "release" | "dev";
 export type ReleaseFamily = "android" | "desktop";
 
+export interface DesktopBuilds {
+  standard?: string;
+  standardDeb?: string;
+  cuda?: string;
+  cudaDeb?: string;
+  cpu?: string;
+  vulkan?: string;
+}
+
 export interface PlatformDownloads {
   android?: string;
-  windows?: {
-    cpu?: string;
-    cuda?: string;
-    vulkan?: string;
-  };
-  linux?: {
-    cpu?: string;
-    cuda?: string;
-    vulkan?: string;
-  };
+  windows?: DesktopBuilds;
+  linux?: DesktopBuilds;
   macos?: {
-    cpu?: string;
-    metal?: string;
-    intelCpu?: string;
-    intelMetal?: string;
+    appleSilicon?: string;
+    intel?: string;
     appleSiliconCpu?: string;
-    appleSiliconMetal?: string;
+    intelCpu?: string;
   };
 }
 
@@ -88,16 +87,20 @@ const EMPTY_RELEASE: ReleaseInfo = {
   error: null,
 };
 
-function getPrefix(family: ReleaseFamily, channel: ReleaseChannel): string {
-  return `${family}-${channel}-`;
-}
+/** Since 3.0 one release holds every platform; 2.x published Android and desktop separately. */
+const UNIFIED_STABLE = /^v(\d+)\.(\d+)\.(\d+)$/;
+const UNIFIED_DEV = /^dev-(\d+)-([a-f0-9]+)$/i;
 
 function parseVersion(
   tag: string,
   family: ReleaseFamily,
   channel: ReleaseChannel,
 ): string {
-  const prefix = getPrefix(family, channel);
+  if (UNIFIED_STABLE.test(tag)) return tag.slice(1);
+  const unifiedDev = tag.match(UNIFIED_DEV);
+  if (unifiedDev) return `0.1.${unifiedDev[1]}-dev.${unifiedDev[2]}`;
+
+  const prefix = `${family}-${channel}-`;
   if (!tag.startsWith(prefix)) return tag;
 
   const payload = tag.slice(prefix.length);
@@ -115,14 +118,21 @@ function scoreTag(
   family: ReleaseFamily,
   channel: ReleaseChannel,
 ): number[] | null {
-  const prefix = getPrefix(family, channel);
+  const unified = tag.match(channel === "dev" ? UNIFIED_DEV : UNIFIED_STABLE);
+  if (unified) {
+    return channel === "dev"
+      ? [1, Number.parseInt(unified[1], 10)]
+      : unified.slice(1).map((segment) => Number.parseInt(segment, 10));
+  }
+
+  const prefix = `${family}-${channel}-`;
   if (!tag.startsWith(prefix)) return null;
 
   const payload = tag.slice(prefix.length);
   if (channel === "dev") {
     const match = payload.match(/^(\d+)-(\d+)-([a-z0-9]+)$/i);
     if (!match) return null;
-    return [Number.parseInt(match[1], 10), Number.parseInt(match[2], 10)];
+    return [0, Number.parseInt(match[1], 10), Number.parseInt(match[2], 10)];
   }
 
   const match = payload.match(/^\d+(?:\.\d+){2,3}$/);
@@ -142,89 +152,37 @@ function compareScore(left: number[], right: number[]): number {
 }
 
 function mapAssets(assets: ReleaseAsset[]): PlatformDownloads {
-  const downloads: PlatformDownloads = {};
-
-  for (const asset of assets) {
-    const name = asset.name.toLowerCase();
-
-    if (name.endsWith(".apk")) {
-      downloads.android = asset.browser_download_url;
-      continue;
+  const find = (...patterns: RegExp[]) => {
+    for (const pattern of patterns) {
+      const asset = assets.find(({ name }) => pattern.test(name));
+      if (asset) return asset.browser_download_url;
     }
+    return undefined;
+  };
 
-    if (name === "windows-cpu.zip") {
-      downloads.windows ??= {};
-      downloads.windows.cpu = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "windows-cuda.zip") {
-      downloads.windows ??= {};
-      downloads.windows.cuda = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "windows-vulkan.zip") {
-      downloads.windows ??= {};
-      downloads.windows.vulkan = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "linux-cpu.zip") {
-      downloads.linux ??= {};
-      downloads.linux.cpu = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "linux-cuda.zip") {
-      downloads.linux ??= {};
-      downloads.linux.cuda = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "linux-vulkan.zip") {
-      downloads.linux ??= {};
-      downloads.linux.vulkan = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "macos-cpu.dmg") {
-      downloads.macos ??= {};
-      downloads.macos.cpu = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "macos-metal.dmg") {
-      downloads.macos ??= {};
-      downloads.macos.metal = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "macos-x64-cpu.dmg") {
-      downloads.macos ??= {};
-      downloads.macos.intelCpu = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "macos-x64-metal.dmg") {
-      downloads.macos ??= {};
-      downloads.macos.intelMetal = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "macos-arm64-cpu.dmg") {
-      downloads.macos ??= {};
-      downloads.macos.appleSiliconCpu = asset.browser_download_url;
-      continue;
-    }
-
-    if (name === "macos-arm64-metal.dmg") {
-      downloads.macos ??= {};
-      downloads.macos.appleSiliconMetal = asset.browser_download_url;
-    }
-  }
-
-  return downloads;
+  return {
+    android: find(/\.apk$/i),
+    windows: {
+      standard: find(/_windows-x64-setup\.exe$/i),
+      cpu: find(/^windows-cpu\.zip$/i),
+      vulkan: find(/^windows-vulkan\.zip$/i),
+      cuda: find(/_windows-x64-cuda-setup\.exe$/i, /^windows-cuda\.zip$/i),
+    },
+    linux: {
+      standard: find(/_linux-x64\.AppImage$/i),
+      cpu: find(/^linux-cpu\.zip$/i),
+      vulkan: find(/^linux-vulkan\.zip$/i),
+      standardDeb: find(/_linux-x64\.deb$/i),
+      cuda: find(/_linux-x64-cuda\.AppImage$/i, /^linux-cuda\.zip$/i),
+      cudaDeb: find(/_linux-x64-cuda\.deb$/i),
+    },
+    macos: {
+      appleSilicon: find(/_macos-arm64\.dmg$/i, /^macos-arm64-metal\.dmg$/i),
+      appleSiliconCpu: find(/^macos-arm64-cpu\.dmg$/i),
+      intelCpu: find(/^macos-x64-cpu\.dmg$/i),
+      intel: find(/_macos-x64\.dmg$/i, /^macos-x64-metal\.dmg$/i),
+    },
+  };
 }
 
 function hasFamilyDownloads(
@@ -232,19 +190,8 @@ function hasFamilyDownloads(
   family: ReleaseFamily,
 ): boolean {
   if (family === "android") return typeof downloads.android === "string";
-  return Boolean(
-    downloads.windows?.cpu ||
-    downloads.windows?.cuda ||
-    downloads.windows?.vulkan ||
-    downloads.linux?.cpu ||
-    downloads.linux?.cuda ||
-    downloads.linux?.vulkan ||
-    downloads.macos?.cpu ||
-    downloads.macos?.metal ||
-    downloads.macos?.intelCpu ||
-    downloads.macos?.intelMetal ||
-    downloads.macos?.appleSiliconCpu ||
-    downloads.macos?.appleSiliconMetal,
+  return [downloads.windows, downloads.linux, downloads.macos].some((builds) =>
+    Object.values(builds ?? {}).some(Boolean),
   );
 }
 
@@ -271,7 +218,14 @@ export function useLatestRelease(options?: {
 
         let selected: GitHubRelease | undefined;
         if (releaseTag) {
-          selected = candidates.find((entry) => entry.tag_name === releaseTag);
+          selected =
+            candidates.find((entry) => entry.tag_name === releaseTag) ??
+            candidates.find(
+              (entry) =>
+                scoreTag(entry.tag_name, family, channel) &&
+                parseVersion(entry.tag_name, family, channel) === releaseTag &&
+                hasFamilyDownloads(mapAssets(entry.assets ?? []), family),
+            );
         }
 
         if (!selected) {
@@ -330,4 +284,38 @@ export function useLatestRelease(options?: {
   }, [channel, family, releaseTag]);
 
   return release;
+}
+
+/** Stable versions that still have downloads, newest first. */
+export function useStableVersions(): string[] {
+  const [versions, setVersions] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadReleases()
+      .then((releases) => {
+        const found = new Map<string, number[]>();
+        for (const entry of releases) {
+          if (entry.draft || entry.prerelease) continue;
+          for (const family of ["desktop", "android"] as const) {
+            const score = scoreTag(entry.tag_name, family, "release");
+            if (!score) continue;
+            if (!hasFamilyDownloads(mapAssets(entry.assets ?? []), family)) continue;
+            found.set(parseVersion(entry.tag_name, family, "release"), score);
+          }
+        }
+        if (cancelled) return;
+        setVersions(
+          [...found]
+            .sort((left, right) => compareScore(right[1], left[1]))
+            .map(([version]) => version),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return versions;
 }

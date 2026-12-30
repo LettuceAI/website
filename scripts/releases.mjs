@@ -11,7 +11,7 @@ try {
   });
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
   const releases = (await response.json())
-    .filter((release) => !release.draft && /^(android|desktop)-(release|dev)-/.test(release.tag_name))
+    .filter((release) => !release.draft && /^((android|desktop)-(release|dev)-|dev-\d|v\d)/.test(release.tag_name))
     .map(({ tag_name, prerelease, draft, published_at, html_url, assets }) => ({
       tag_name,
       prerelease,
@@ -19,7 +19,7 @@ try {
       published_at,
       html_url,
       assets: assets
-        .filter((asset) => /\.(apk|zip|dmg)$/i.test(asset.name))
+        .filter((asset) => /\.(apk|zip|dmg|exe|deb|AppImage)$/i.test(asset.name))
         .map(({ name, browser_download_url }) => ({ name, browser_download_url })),
     }));
   if (releases.length === 0) throw new Error("the list was empty");
