@@ -11,3 +11,4 @@ export { ConvertPage } from "./ConvertPage";
 export { BlogPage } from "./BlogPage";
 export { BlogPostPage } from "./BlogPostPage";
 export { MemoryBenchmarkPage } from "./MemoryBenchmarkPage";
+export { ReleasePage } from "./ReleasePage";

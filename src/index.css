@@ -480,3 +480,14 @@
     animation: none;
   }
 }
+
+.release-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: release-blink 5.2s infinite 2s;
+}
+
+@keyframes release-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.08); }
+}

@@ -14,6 +14,7 @@ import { links } from "@/config/links";
 import {
   HomePage,
   DownloadPage,
+  ReleasePage,
   ProvidersPage,
   FAQPage,
   PrivacyPage,
@@ -97,6 +98,7 @@ function AnimatedRoutes() {
         <Routes location={location}>
           <Route path="/" element={<HomePage />} />
           <Route path="/download" element={<DownloadPage />} />
+          <Route path="/3.0" element={<ReleasePage />} />
           <Route path="/providers" element={<ProvidersPage />} />
           <Route path="/faq" element={<FAQPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />

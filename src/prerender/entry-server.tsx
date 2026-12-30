@@ -13,6 +13,7 @@ type RenderedPage = {
 export const prerenderRoutes = [
   "/",
   "/download",
+  "/3.0",
   "/providers",
   "/faq",
   "/changelog",
