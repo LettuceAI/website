@@ -249,10 +249,12 @@ export function DownloadPage() {
     const [searchParams] = useSearchParams();
     const platformParam = searchParams.get("platform");
     const channel: ReleaseChannel = searchParams.get("channel") === "dev" ? "dev" : "release";
-    const releaseTag = searchParams.get("release")?.trim() || "";
-    const requestedVersion = searchParams.get("version")?.trim() || "";
-    const fallbackUrl = searchParams.get("fallback")?.trim() || releasesUrl;
     const fromUpdate = searchParams.get("source") === "in-app-update";
+    const releaseParam = searchParams.get("release")?.trim() || "";
+    const announcesNext = fromUpdate && releaseParam === "v3.0.0";
+    const releaseTag = announcesNext ? "" : releaseParam;
+    const requestedVersion = announcesNext ? "" : searchParams.get("version")?.trim() || "";
+    const fallbackUrl = (!announcesNext && searchParams.get("fallback")?.trim()) || releasesUrl;
 
     const requested: PlatformKey | null =
         platformParam === "android" || platformParam === "windows" || platformParam === "linux" || platformParam === "macos" ? platformParam : null;
@@ -269,6 +271,7 @@ export function DownloadPage() {
     const desktopVersion = desktop.version || requestedVersion;
     const androidVersion = android.version || requestedVersion;
     const d = desktop.downloads;
+    const newVersion = requestedVersion || (requested === "android" ? androidVersion : desktopVersion);
     const legacyAndroid = android.tag.startsWith("android-");
     const legacyDesktop = desktop.tag.startsWith("desktop-");
 
@@ -323,7 +326,7 @@ export function DownloadPage() {
                         title={fromUpdate ? "Update LettuceAI" : isOlder ? `LettuceAI ${pickedVersion}` : "Download LettuceAI"}
                         lead={
                             fromUpdate
-                                ? `${requestedVersion ? `Version ${requestedVersion} is out.` : "A new version is out."} Download the build for your system below.`
+                                ? `${newVersion ? `Version ${newVersion} is out.` : "A new version is out."} Download the build for your system below.`
                                 : isOlder
                                   ? `This is an older version. The newest one is ${versions[0]}.`
                                   : "Free for Android, Windows, macOS and Linux. No account, no subscription. Install it, add a key or a local model, and start a chat."
