@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, Check, ChevronRight, Copy, Download } from "lucide-react";
 import { FaAndroid, FaApple, FaLinux, FaWindows } from "react-icons/fa";
+import { SiArchlinux, SiDebian } from "react-icons/si";
 import type { IconType } from "react-icons";
 import { SEO } from "@/components/common/SEO";
 import { softwareSchema } from "@/config/schemas";
@@ -20,7 +21,11 @@ const windowsGpuCheckCommand =
 
 type PlatformKey = "android" | "macos" | "windows" | "linux";
 
-type Build = { name: string; hint: string; href: string; button?: string };
+/** One thing to download, or a command to copy. */
+type Option = { name: string; body: string; icon?: IconType; href?: string; label?: string; command?: string };
+
+/** What one build offers. A platform with several builds lets the visitor switch between them. */
+type Build = { name: string; hint: string; options: Option[] };
 
 type Platform = {
     key: PlatformKey;
@@ -60,117 +65,183 @@ function Pending({ platform }: { platform: Platform }) {
     );
 }
 
-function BuildRow({ build }: { build: Build }) {
+function useCopy(text: string) {
+    const [copied, setCopied] = useState(false);
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+        } catch {
+            setCopied(false);
+        }
+    };
+    return { copied, copy };
+}
+
+function CopyLine({ code }: { code: string }) {
+    const { copied, copy } = useCopy(code);
     return (
-        <a href={build.href} className="group -mx-3 flex items-center justify-between gap-4 rounded-lg px-3 py-3.5 transition-colors hover:bg-surface-hover">
-            <span className="min-w-0">
-                <span className="block text-[17px] font-semibold text-white">{build.name}</span>
-                <span className="mt-0.5 block text-[15px] leading-snug text-white/60">{build.hint}</span>
-            </span>
-            <Download className="h-5 w-5 shrink-0 text-white/45 transition-colors group-hover:text-white" />
+        <div className="flex items-center gap-3 rounded-lg bg-surface px-4 py-3.5">
+            <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-sm text-white/75">{code}</code>
+            <button type="button" aria-label="Copy command" onClick={copy} className="shrink-0 text-white/40 transition-colors hover:text-white">
+                {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+            </button>
+        </div>
+    );
+}
+
+function Segments<Key extends string>({ options, value, onChange }: { options: readonly (readonly [Key, string])[]; value: Key; onChange: (key: Key) => void }) {
+    return (
+        <div className="inline-flex flex-wrap rounded-lg bg-surface p-1">
+            {options.map(([key, label]) => (
+                <button
+                    key={key}
+                    type="button"
+                    aria-pressed={value === key}
+                    onClick={() => onChange(key)}
+                    className={cn("rounded-md px-4 py-1.5 text-sm font-medium transition-colors", value === key ? "bg-surface-hover text-white" : "text-white/55 hover:text-white/80")}
+                >
+                    {label}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function useBuild(builds: Build[]) {
+    const [picked, setPicked] = useState("");
+    const build = builds.find((item) => item.name === picked) ?? builds[0];
+    const tabs = builds.length > 1 && <Segments options={builds.map((item) => [item.name, item.name] as const)} value={build.name} onChange={setPicked} />;
+    return { build, tabs };
+}
+
+function OptionAction({ option }: { option: Option }) {
+    if (option.command) return <CopyLine key={option.command} code={option.command} />;
+    return (
+        <a href={option.href} className="flex h-12 items-center justify-center gap-2.5 rounded-xl bg-primary px-5 text-base font-semibold text-white transition-colors hover:bg-primary/85">
+            <Download className="h-[18px] w-[18px]" />
+            {option.label ?? "Download"}
         </a>
     );
 }
 
-/** The visitor's own system: one big button for the usual build, the others beside it. */
+function OptionColumn({ option }: { option: Option }) {
+    const Icon = option.icon;
+    return (
+        <div className="flex min-w-0 flex-col py-6 first:pt-0 last:pb-0 lg:px-8 lg:py-0 lg:first:pl-0 lg:last:pr-0">
+            <h3 className="flex items-center gap-3 text-lg font-semibold text-white">
+                {Icon && <Icon className="h-5 w-5 shrink-0 text-white/85" />}
+                {option.name}
+            </h3>
+            <p className="mb-5 mt-2 text-[15px] leading-relaxed text-white/60">{option.body}</p>
+            <div className="mt-auto">
+                <OptionAction option={option} />
+            </div>
+        </div>
+    );
+}
+
+/** The visitor's own system, with every download as a column of its own. */
 function MyPlatform({ platform }: { platform: Platform }) {
     const Icon = platform.icon;
-    const [main, ...others] = platform.builds;
+    const { build, tabs } = useBuild(platform.builds);
+    const only = build?.options.length === 1 ? build.options[0] : undefined;
     return (
-        <div className="grid gap-x-16 gap-y-10 rounded-2xl bg-surface-card p-6 sm:p-10 lg:grid-cols-2">
-            <div className="flex flex-col items-start">
-                <Icon className="h-12 w-12 text-white" />
-                <h2 className="mt-8 text-3xl font-bold tracking-tight text-white sm:text-5xl">{platform.name}</h2>
-                <p className="mt-3 text-base text-white/60 sm:text-lg">
-                    {platform.requirement}
-                    {platform.version && `, version ${platform.version}`}
-                </p>
-                {main ? (
-                    <a href={main.href} className="mt-8 inline-flex h-12 items-center gap-2.5 rounded-xl bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary/85">
-                        <Download className="h-[18px] w-[18px]" />
-                        {main.button ?? `Download for ${platform.name}`}
-                    </a>
-                ) : (
-                    !platform.loading && (
-                        <a href={platform.releaseUrl} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex h-12 items-center gap-2.5 rounded-xl bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary/85">
-                            Open GitHub releases
-                            <ArrowUpRight className="h-[18px] w-[18px]" />
-                        </a>
-                    )
+        <div className="rounded-2xl bg-surface-card p-6 sm:p-10">
+            <div className="grid gap-x-16 gap-y-8 lg:grid-cols-2 lg:items-center">
+                <div className="flex items-center gap-5 sm:gap-6">
+                    <Icon className="h-12 w-12 shrink-0 text-white sm:h-16 sm:w-16" />
+                    <div>
+                        <h2 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">{platform.name}</h2>
+                        <p className="mt-1.5 text-base text-white/60 sm:text-lg">
+                            {platform.requirement}
+                            {platform.version && `, version ${platform.version}`}
+                        </p>
+                    </div>
+                </div>
+                {!build && <Pending platform={platform} />}
+                {build && (
+                    <div>
+                        {tabs}
+                        <p className={cn("text-[15px] leading-relaxed text-white/60", tabs && "mt-3 lg:min-h-[2lh]")}>{only ? only.body : build.hint}</p>
+                        {only && (
+                            <div className="mt-5">
+                                <OptionAction option={only} />
+                            </div>
+                        )}
+                    </div>
                 )}
             </div>
-            {!main && (
-                <p className="self-end text-lg leading-relaxed text-white/70">
-                    {platform.loading ? "Looking up the latest version…" : `The list of builds could not be loaded just now. Every ${platform.name} build is on the releases page.`}
-                </p>
-            )}
-            {main && (
-                <div className="self-end">
-                    {others.length > 0 ? (
-                        <>
-                            <p className="text-[15px] leading-relaxed text-white/60">{main.hint}</p>
-                            <p className="mt-8 text-lg font-semibold text-white">Other builds</p>
-                            <div className="mt-2">
-                                {others.map((build) => (
-                                    <BuildRow key={build.href} build={build} />
-                                ))}
-                            </div>
-                        </>
-                    ) : (
-                        <p className="text-lg leading-relaxed text-white/70">{main.hint}</p>
-                    )}
+            {build && !only && (
+                <div className="mt-8 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-8 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:divide-x lg:divide-y-0">
+                    {build.options.map((option) => (
+                        <OptionColumn key={option.name} option={option} />
+                    ))}
                 </div>
             )}
         </div>
     );
 }
 
+const rowClass = "group -mx-3 flex w-[calc(100%+1.5rem)] items-center justify-between gap-4 rounded-lg px-3 py-3 text-left transition-colors hover:bg-surface-hover";
+
+function OptionRow({ option }: { option: Option }) {
+    const { copied, copy } = useCopy(option.command ?? "");
+    const Icon = option.icon;
+    const text = (
+        <span className="flex min-w-0 items-center gap-3.5">
+            {Icon && <Icon className="h-5 w-5 shrink-0 text-white/75" />}
+            <span className="min-w-0">
+                <span className="block text-[17px] font-semibold text-white">{option.name}</span>
+                <span className="mt-0.5 block text-[15px] leading-snug text-white/60">{option.command ? <code className="text-sm">{option.command}</code> : option.body}</span>
+            </span>
+        </span>
+    );
+    const iconClass = "h-5 w-5 shrink-0 text-white/45 transition-colors group-hover:text-white";
+    if (option.command) {
+        return (
+            <button type="button" onClick={copy} aria-label={`Copy the command for ${option.name}`} className={rowClass}>
+                {text}
+                {copied ? <Check className="h-5 w-5 shrink-0 text-primary" /> : <Copy className={iconClass} />}
+            </button>
+        );
+    }
+    return (
+        <a href={option.href} className={rowClass}>
+            {text}
+            <Download className={iconClass} />
+        </a>
+    );
+}
+
 function PlatformCard({ platform }: { platform: Platform }) {
     const Icon = platform.icon;
+    const { build, tabs } = useBuild(platform.builds);
     return (
         <div className="rounded-2xl bg-surface-card p-6 sm:p-8">
-            <div className="flex items-center gap-3.5">
-                <Icon className="h-7 w-7 shrink-0 text-white" />
-                <h2 className="text-2xl font-bold tracking-tight text-white">{platform.name}</h2>
+            <div className="flex items-center gap-4">
+                <Icon className="h-10 w-10 shrink-0 text-white" />
+                <div>
+                    <h2 className="text-2xl font-bold tracking-tight text-white">{platform.name}</h2>
+                    <p className="text-[15px] leading-snug text-white/60">
+                        {platform.requirement}
+                        {platform.version && `, version ${platform.version}`}
+                    </p>
+                </div>
             </div>
-            <p className="mt-2 text-[15px] text-white/60">
-                {platform.requirement}
-                {platform.version && `, version ${platform.version}`}
-            </p>
-            <div className="mt-5">
-                {platform.builds.map((build) => (
-                    <BuildRow key={build.href} build={build} />
-                ))}
-                {platform.builds.length === 0 && <Pending platform={platform} />}
+            <div className="mt-6 border-t border-white/10 pt-4">
+                {tabs && <div className="mb-3 mt-1">{tabs}</div>}
+                {build ? build.options.map((option) => <OptionRow key={option.name} option={option} />) : <Pending platform={platform} />}
             </div>
         </div>
     );
 }
 
-function CopyLine({ code }: { code: string }) {
-    const [copied, setCopied] = useState(false);
-    return (
-        <div className="flex items-center gap-3 rounded-lg bg-surface px-4 py-3.5">
-            <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-sm text-white/75">{code}</code>
-            <button
-                type="button"
-                aria-label="Copy command"
-                onClick={async () => {
-                    try {
-                        await navigator.clipboard.writeText(code);
-                        setCopied(true);
-                        window.setTimeout(() => setCopied(false), 1500);
-                    } catch {
-                        setCopied(false);
-                    }
-                }}
-                className="shrink-0 text-white/40 transition-colors hover:text-white"
-            >
-                {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
-            </button>
-        </div>
-    );
-}
+const gpuCheckSystems = [
+    ["windows", "Windows, in PowerShell"],
+    ["linux", "Linux, in a terminal"],
+] as const;
 
 function GpuCheck() {
     const [os, setOs] = useState<"windows" | "linux">("windows");
@@ -178,22 +249,8 @@ function GpuCheck() {
         <div className="min-w-0 rounded-2xl bg-surface-card p-6 sm:p-8">
             <h3 className="text-xl font-semibold text-white">Not sure which graphics card you have?</h3>
             <p className="mt-2 leading-relaxed text-white/65">Run this and it prints NVIDIA, AMD or integrated only.</p>
-            <div className="mt-5 inline-flex flex-wrap rounded-lg bg-surface p-1">
-                {(
-                    [
-                        ["windows", "Windows, in PowerShell"],
-                        ["linux", "Linux, in a terminal"],
-                    ] as const
-                ).map(([key, label]) => (
-                    <button
-                        key={key}
-                        type="button"
-                        onClick={() => setOs(key)}
-                        className={cn("rounded-md px-4 py-1.5 text-sm font-medium transition-colors", os === key ? "bg-surface-hover text-white" : "text-white/55 hover:text-white/80")}
-                    >
-                        {label}
-                    </button>
-                ))}
+            <div className="mt-5">
+                <Segments options={gpuCheckSystems} value={os} onChange={setOs} />
             </div>
             <div className="mt-4">
                 <CopyLine code={os === "windows" ? windowsGpuCheckCommand : linuxGpuCheckCommand} />
@@ -220,29 +277,41 @@ const cudaHint = "Local models on an NVIDIA graphics card.";
 
 /** 2.x shipped the processor and Vulkan builds separately. */
 function legacyBuilds(set: DesktopBuilds): Build[] {
-    return [
-        set.cpu && { name: "CPU", hint: "Works everywhere. Start here if you use cloud providers.", href: set.cpu, button: "Download CPU" },
-        set.cuda && { name: "NVIDIA (CUDA)", hint: cudaHint, href: set.cuda, button: "Download NVIDIA (CUDA)" },
-        set.vulkan && { name: "Vulkan", hint: "Local models on AMD or Intel graphics.", href: set.vulkan, button: "Download Vulkan" },
-    ].filter(Boolean) as Build[];
+    return single("The builds only differ in how they run models on your own computer.", [
+        set.cpu && { name: "CPU", body: "Works everywhere. Start here if you use cloud providers.", href: set.cpu },
+        set.cuda && { name: "NVIDIA (CUDA)", body: cudaHint, href: set.cuda },
+        set.vulkan && { name: "Vulkan", body: "Local models on AMD or Intel graphics.", href: set.vulkan },
+    ]);
+}
+
+function single(hint: string, options: (Option | "" | undefined)[]): Build[] {
+    const found = options.filter(Boolean) as Option[];
+    return found.length > 0 ? [{ name: "", hint, options: found }] : [];
 }
 
 function windowsBuilds(set: DesktopBuilds | undefined): Build[] {
     if (set?.cpu || set?.vulkan) return legacyBuilds(set);
-    return [
-        set?.standard && { name: "Standard", hint: standardHint, href: set.standard },
-        set?.cuda && { name: "NVIDIA (CUDA)", hint: cudaHint, href: set.cuda },
-    ].filter(Boolean) as Build[];
+    return single("Start with Standard. NVIDIA (CUDA) is a bigger download that only helps if you run models on your own NVIDIA card.", [
+        set?.standard && { name: "Standard", body: standardHint, href: set.standard, label: "Download installer" },
+        set?.cuda && { name: "NVIDIA (CUDA)", body: cudaHint, href: set.cuda, label: "Download installer" },
+    ]);
 }
 
-function linuxBuilds(set: DesktopBuilds | undefined): Build[] {
+function linuxBuilds(set: DesktopBuilds | undefined, onAur: boolean): Build[] {
     if (set?.cpu || set?.vulkan) return legacyBuilds(set);
+    const build = (name: string, hint: string, aur: string, appImage?: string, deb?: string): Build | null => {
+        if (!appImage && !deb) return null;
+        const options = [
+            deb && { name: "Debian and Ubuntu", body: "A .deb package you install with apt.", icon: SiDebian, href: deb, label: "Download .deb" },
+            onAur && { name: "Arch Linux", body: "From the AUR, with yay or another helper.", icon: SiArchlinux, command: `yay -S ${aur}` },
+            appImage && { name: "Other distributions", body: "An AppImage, one file that runs without installing.", icon: FaLinux, href: appImage, label: "Download AppImage" },
+        ].filter(Boolean) as Option[];
+        return { name, hint, options };
+    };
     return [
-        set?.standard && { name: "Standard", hint: standardHint, href: set.standard },
-        set?.standardDeb && { name: "Standard, .deb", hint: "The same build as a package for Debian and Ubuntu.", href: set.standardDeb },
-        set?.cuda && { name: "NVIDIA (CUDA)", hint: cudaHint, href: set.cuda },
-        set?.cudaDeb && { name: "NVIDIA (CUDA), .deb", hint: "The NVIDIA build as a package for Debian and Ubuntu.", href: set.cudaDeb },
-    ].filter(Boolean) as Build[];
+        build("Standard", standardHint, "lettuceai-bin", set?.standard, set?.standardDeb),
+        build("NVIDIA (CUDA)", cudaHint, "lettuceai-cuda-bin", set?.cuda, set?.cudaDeb),
+    ].filter((item) => item !== null);
 }
 
 export function DownloadPage() {
@@ -281,16 +350,17 @@ export function DownloadPage() {
     const olderVersions = versions.slice(1).filter((version) => version !== pickedVersion);
 
     const splitMac = Boolean(d.macos?.appleSiliconCpu || d.macos?.intelCpu);
-    const legacyMacBuilds = [
-        d.macos?.appleSilicon && { name: "Apple Silicon, Metal", hint: "M1 and newer. Local models run on the GPU.", href: d.macos.appleSilicon },
-        d.macos?.appleSiliconCpu && { name: "Apple Silicon, CPU", hint: "M1 and newer, without GPU acceleration.", href: d.macos.appleSiliconCpu },
-        d.macos?.intel && { name: "Intel, Metal", hint: "Intel Macs with GPU acceleration.", href: d.macos.intel },
-        d.macos?.intelCpu && { name: "Intel, CPU", hint: "The safe choice on Intel Macs.", href: d.macos.intelCpu },
-    ].filter(Boolean) as Build[];
-    const macBuilds = [
-        d.macos?.appleSilicon && { name: "Apple Silicon", hint: "For M1 and newer.", href: d.macos.appleSilicon, button: "Download for Apple Silicon" },
-        d.macos?.intel && { name: "Intel", hint: "For Macs from before M1.", href: d.macos.intel, button: "Download for Intel Macs" },
-    ].filter(Boolean) as Build[];
+    const macBuilds = splitMac
+        ? single("M1 and newer are Apple Silicon. Older Macs are Intel.", [
+              d.macos?.appleSilicon && { name: "Apple Silicon, Metal", body: "Local models run on the GPU.", href: d.macos.appleSilicon },
+              d.macos?.appleSiliconCpu && { name: "Apple Silicon, CPU", body: "Without GPU acceleration.", href: d.macos.appleSiliconCpu },
+              d.macos?.intel && { name: "Intel, Metal", body: "With GPU acceleration.", href: d.macos.intel },
+              d.macos?.intelCpu && { name: "Intel, CPU", body: "The safe choice on Intel Macs.", href: d.macos.intelCpu },
+          ])
+        : single("Not sure which one you have? Open the Apple menu and choose About This Mac.", [
+              d.macos?.appleSilicon && { name: "Apple Silicon", body: "For M1 and newer.", href: d.macos.appleSilicon, label: "Download for Apple Silicon" },
+              d.macos?.intel && { name: "Intel", body: "For Macs from before M1.", href: d.macos.intel, label: "Download for Intel" },
+          ]);
 
     const platforms: Platform[] = [
         {
@@ -299,13 +369,15 @@ export function DownloadPage() {
             icon: FaAndroid,
             requirement: legacyAndroid ? "Android 7 or newer" : "Android 12 or newer, 64-bit",
             version: androidVersion,
-            builds: android.downloads.android ? [{ name: "APK", hint: "Open the file to install. Your phone may ask you to allow installs from the browser.", href: android.downloads.android }] : [],
+            builds: single("", [
+                android.downloads.android && { name: "APK", body: "Open the file to install. Your phone may ask you to allow installs from the browser.", href: android.downloads.android, label: "Download APK" },
+            ]),
             releaseUrl: android.releaseUrl || fallbackUrl,
             loading: android.loading,
         },
         { key: "windows", name: "Windows", icon: FaWindows, requirement: "Windows 10 or 11", version: desktopVersion, builds: windowsBuilds(d.windows), releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
-        { key: "macos", name: "macOS", icon: FaApple, requirement: "macOS 11 or newer", version: desktopVersion, builds: splitMac ? legacyMacBuilds : macBuilds, releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
-        { key: "linux", name: "Linux", icon: FaLinux, requirement: "64-bit", version: desktopVersion, builds: linuxBuilds(d.linux), releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
+        { key: "macos", name: "macOS", icon: FaApple, requirement: "macOS 11 or newer", version: desktopVersion, builds: macBuilds, releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
+        { key: "linux", name: "Linux", icon: FaLinux, requirement: "64-bit", version: desktopVersion, builds: linuxBuilds(d.linux, channel === "release" && !isOlder), releaseUrl: desktop.releaseUrl || fallbackUrl, loading: desktop.loading },
     ];
 
     const own = platforms.find((platform) => platform.key === mine);
@@ -347,7 +419,7 @@ export function DownloadPage() {
                     </PageHeader>
 
                     <div className="mt-14 space-y-2">
-                        {own && <MyPlatform platform={own} />}
+                        {own && <MyPlatform key={own.key} platform={own} />}
                         <div className={cn("grid grid-cols-1 gap-2", own ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
                             {others.map((platform) => (
                                 <PlatformCard key={platform.key} platform={platform} />
